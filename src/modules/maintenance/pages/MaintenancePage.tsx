@@ -756,7 +756,7 @@ export default function Maintenance({ categoryFilter }: MaintenanceProps) {
                       </span>
                     </div>
                     <div className="flex items-center gap-2 mt-1 text-[9px] sm:text-[10px] text-slate-500 flex-wrap">
-                      <span className="font-mono font-semibold text-blue-500">{assetHistory.totalRecords} mantenimiento(s)</span>
+                      <span className="tabular-nums font-semibold text-blue-500">{assetHistory.totalRecords} mantenimiento(s)</span>
                       <span className={`font-medium ${statusColors[assetHistory.latestStatus] || statusColors.pending}`}>
                         {statusLabels[assetHistory.latestStatus]}
                       </span>
@@ -815,7 +815,7 @@ export default function Maintenance({ categoryFilter }: MaintenanceProps) {
                         <p className="text-[12px] font-black text-slate-800 truncate leading-tight">
                           {(assetHistory.asset as any).item || assetHistory.asset.descripcion || `${assetHistory.asset.brand} ${assetHistory.asset.model}` || 'Activo'}
                         </p>
-                        <p className="text-[10px] font-semibold text-blue-600 font-mono">{assetHistory.totalRecords} mantenimiento(s)</p>
+                        <p className="text-[10px] font-semibold text-blue-600 tabular-nums">{assetHistory.totalRecords} mantenimiento(s)</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 mb-2 flex-wrap">
@@ -987,7 +987,7 @@ export default function Maintenance({ categoryFilter }: MaintenanceProps) {
                   <span className="text-[11px] font-medium text-slate-500">
                     {PRIORITY_LABELS[viewingRecord?.priority || 'medium']}
                   </span>
-                  <span className="ml-auto text-[11px] font-mono text-slate-500">
+                  <span className="ml-auto text-[11px] tabular-nums text-slate-500">
                     {viewingRecord?.completed_date
                       ? new Date(String(viewingRecord.completed_date as any).includes('T') ? String(viewingRecord.completed_date as any) : `${viewingRecord.completed_date as any}T12:00:00`).toLocaleDateString('es-PE')
                       : 'Pendiente'}
@@ -1056,21 +1056,21 @@ export default function Maintenance({ categoryFilter }: MaintenanceProps) {
                 <div className="grid grid-cols-4 gap-3">
                   <div className="bg-slate-50 border border-slate-200 p-3 text-center">
                     <p className="text-[8px] font-bold text-slate-400 uppercase tracking-wider mb-1">Mano de Obra</p>
-                    <p className="text-[12px] font-bold text-slate-700 font-mono">S/ {viewingRecord?.labor_cost?.toFixed(2) || '0.00'}</p>
+                    <p className="text-[12px] font-bold text-slate-700 tabular-nums">S/ {viewingRecord?.labor_cost?.toFixed(2) || '0.00'}</p>
                   </div>
                   <div className="bg-slate-50 border border-slate-200 p-3 text-center">
                     <p className="text-[8px] font-bold text-slate-400 uppercase tracking-wider mb-1">Otros Gastos</p>
-                    <p className="text-[12px] font-bold text-slate-700 font-mono">S/ {viewingRecord?.other_costs?.toFixed(2) || '0.00'}</p>
+                    <p className="text-[12px] font-bold text-slate-700 tabular-nums">S/ {viewingRecord?.other_costs?.toFixed(2) || '0.00'}</p>
                   </div>
                   <div className="bg-slate-50 border border-slate-200 p-3 text-center">
                     <p className="text-[8px] font-bold text-slate-400 uppercase tracking-wider mb-1">Repuestos</p>
-                    <p className="text-[12px] font-bold text-slate-700 font-mono">
+                    <p className="text-[12px] font-bold text-slate-700 tabular-nums">
                       S/ {(viewingRecord?.parts_used as any[] || []).reduce((s: number, p: any) => s + (p.total_cost || 0), 0).toFixed(2)}
                     </p>
                   </div>
                   <div className="bg-slate-100 border border-slate-300 p-3 text-center">
                     <p className="text-[8px] font-bold text-slate-500 uppercase tracking-wider mb-1">Total</p>
-                    <p className="text-[13px] font-bold text-[#002855] font-mono">S/ {viewingRecord?.total_cost?.toFixed(2) || '0.00'}</p>
+                    <p className="text-[13px] font-bold text-[#002855] tabular-nums">S/ {viewingRecord?.total_cost?.toFixed(2) || '0.00'}</p>
                   </div>
                 </div>
 
@@ -1084,7 +1084,7 @@ export default function Maintenance({ categoryFilter }: MaintenanceProps) {
                       {(viewingRecord?.parts_used as any[]).map((part: any, idx: number) => (
                         <div key={idx} className="px-3 py-2 flex justify-between items-center">
                           <span className="text-[10px] font-medium text-slate-700">{part.name}</span>
-                          <span className="text-[10px] font-mono text-slate-500">{part.quantity} {part.unit} × S/ {part.unit_price?.toFixed(2)} = <span className="font-bold text-slate-700">S/ {part.total_cost?.toFixed(2)}</span></span>
+                          <span className="text-[10px] tabular-nums text-slate-500">{part.quantity} {part.unit} × S/ {part.unit_price?.toFixed(2)} = <span className="font-bold text-slate-700">S/ {part.total_cost?.toFixed(2)}</span></span>
                         </div>
                       ))}
                     </div>
@@ -1143,7 +1143,7 @@ export default function Maintenance({ categoryFilter }: MaintenanceProps) {
                   </div>
                   <div className="bg-slate-50 border border-slate-200 px-3 py-2.5">
                     <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Serie</p>
-                    <p className="text-[11px] font-normal text-slate-600 truncate font-mono">
+                    <p className="text-[11px] font-normal text-slate-600 truncate tabular-nums">
                       {viewingAssetHistory?.asset.serial_number || 'N/A'}
                     </p>
                   </div>
@@ -1193,10 +1193,10 @@ export default function Maintenance({ categoryFilter }: MaintenanceProps) {
                           <div className="px-4 py-3 flex items-center gap-3">
                             {/* Left: date column */}
                             <div className="shrink-0 text-center w-14">
-                              <p className="text-[10px] font-mono font-bold text-slate-700 leading-tight">
+                              <p className="text-[10px] tabular-nums font-bold text-slate-700 leading-tight">
                                 {new Date(String(getRecordDate(record)).includes('T') ? String(getRecordDate(record)) : `${getRecordDate(record)}T12:00:00`).toLocaleDateString('es-PE', { day: '2-digit', month: 'short' })}
                               </p>
-                              <p className="text-[9px] font-mono text-slate-400">
+                              <p className="text-[9px] tabular-nums text-slate-400">
                                 {new Date(String(getRecordDate(record)).includes('T') ? String(getRecordDate(record)) : `${getRecordDate(record)}T12:00:00`).getFullYear()}
                               </p>
                             </div>
@@ -1228,7 +1228,7 @@ export default function Maintenance({ categoryFilter }: MaintenanceProps) {
                             {/* Right: cost + delete + arrow */}
                             <div className="shrink-0 text-right flex items-center gap-2">
                               {(record.total_cost != null && record.total_cost > 0) && (
-                                <span className="text-[11px] font-bold text-emerald-700 font-mono">
+                                <span className="text-[11px] font-bold text-emerald-700 tabular-nums">
                                   S/ {record.total_cost.toFixed(2)}
                                 </span>
                               )}

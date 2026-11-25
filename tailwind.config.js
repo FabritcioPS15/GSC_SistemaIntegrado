@@ -4,7 +4,14 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        'sans': ['"Exo 2"', 'system-ui', '-apple-system', 'sans-serif'],
+        'sans': ['var(--font-sans)'],
+      },
+      fontWeight: {
+        medium: '500',
+        semibold: '500',
+        bold: '500',
+        extrabold: '500',
+        black: '500',
       },
     },
   },

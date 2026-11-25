@@ -84,7 +84,7 @@ export default function TecnologiaForm({ form, editAsset, onClose }: Props) {
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <FormField label="Código único">
-            <FormInput name="codigo_unico" value={formData.codigo_unico} onChange={handleChange} placeholder="ACT-XXXXXX" className="font-mono bg-slate-100" readOnly />
+            <FormInput name="codigo_unico" value={formData.codigo_unico} onChange={handleChange} placeholder="ACT-XXXXXX" className="tabular-nums bg-slate-100" readOnly />
           </FormField>
           <FormField label="Nombre del Equipo" required>
             <FormInput name="item" value={formData.item} onChange={handleChange} placeholder="Ej. Laptop HP ProBook" required />
@@ -124,7 +124,7 @@ export default function TecnologiaForm({ form, editAsset, onClose }: Props) {
             <FormInput name="model" value={formData.model} onChange={handleChange} placeholder="Ej: ProBook 450 G9" />
           </FormField>
           <FormField label="Nº de serie">
-            <FormInput name="serial_number" value={formData.serial_number} onChange={handleChange} placeholder="S/N" className="font-mono" />
+            <FormInput name="serial_number" value={formData.serial_number} onChange={handleChange} placeholder="S/N" className="tabular-nums" />
           </FormField>
         </div>
         <CategoryRecommendation
@@ -163,7 +163,7 @@ export default function TecnologiaForm({ form, editAsset, onClose }: Props) {
                 </FormSelect>
               </FormField>
               <FormField label="MAC Address">
-                <FormInput name="mac_address" value={formData.mac_address} onChange={handleChange} placeholder="AA:BB:CC:DD:EE:FF" className="font-mono" />
+                <FormInput name="mac_address" value={formData.mac_address} onChange={handleChange} placeholder="AA:BB:CC:DD:EE:FF" className="tabular-nums" />
               </FormField>
             </>
           )}
@@ -209,7 +209,7 @@ export default function TecnologiaForm({ form, editAsset, onClose }: Props) {
           {subSlug === 'celular' && (
             <>
               <FormField label="IMEI">
-                <FormInput name="imei" value={formData.imei} onChange={handleChange} placeholder="15 dígitos" className="font-mono" />
+                <FormInput name="imei" value={formData.imei} onChange={handleChange} placeholder="15 dígitos" className="tabular-nums" />
               </FormField>
               <FormField label="Operador">
                 <FormInput name="operator" value={formData.operator} onChange={handleChange} placeholder="Ej: Claro, Movistar" />
@@ -318,7 +318,7 @@ export default function TecnologiaForm({ form, editAsset, onClose }: Props) {
           {subSlug === 'tablet' && (
             <>
               <FormField label="IMEI (si aplica)">
-                <FormInput name="imei" value={formData.imei} onChange={handleChange} placeholder="15 dígitos" className="font-mono" />
+                <FormInput name="imei" value={formData.imei} onChange={handleChange} placeholder="15 dígitos" className="tabular-nums" />
               </FormField>
               <FormField label="Almacenamiento">
                 <FormInput name="almacenamiento" value={formData.almacenamiento} onChange={handleChange} placeholder="Ej: 64 GB" />

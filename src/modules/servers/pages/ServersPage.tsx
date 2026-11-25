@@ -459,11 +459,11 @@ export default function Servers() {
                     <div className="space-y-2">
                       <div className={`p-2 rounded-none border transition-all ${hasIp ? 'bg-emerald-50/20 border-emerald-100/50' : 'bg-slate-50 border-slate-100'}`}>
                         <label className="text-[10px] font-semibold text-slate-400 tracking-wider block mb-0.5 ml-1">LAN</label>
-                        <p className={`text-[11px] font-mono font-semibold ${hasIp ? 'text-emerald-700' : 'text-slate-400'}`}>{srv.ip_address || '—'}</p>
+                        <p className={`text-[11px] tabular-nums font-semibold ${hasIp ? 'text-emerald-700' : 'text-slate-400'}`}>{srv.ip_address || '—'}</p>
                       </div>
                       <div className={`p-2 rounded-none border transition-all ${hasAnydesk ? 'bg-blue-50/20 border-blue-100/50' : 'bg-slate-50 border-slate-100'}`}>
                         <label className="text-[10px] font-semibold text-slate-400 tracking-wider block mb-0.5 ml-1">AnyDesk</label>
-                        <p className={`text-[11px] font-mono font-semibold ${hasAnydesk ? 'text-blue-700' : 'text-slate-400'}`}>{srv.anydesk_id || '—'}</p>
+                        <p className={`text-[11px] tabular-nums font-semibold ${hasAnydesk ? 'text-blue-700' : 'text-slate-400'}`}>{srv.anydesk_id || '—'}</p>
                       </div>
                     </div>
                   </div>
@@ -564,7 +564,7 @@ export default function Servers() {
                             <div className={`p-3 rounded-xl border ${hasIp ? 'bg-emerald-50/30 border-emerald-100/50' : 'bg-slate-50 border-slate-100'}`}>
                               <label className="text-[10px] font-black text-slate-400 tracking-wider block mb-1">Red Interna</label>
                               <div className="flex items-center justify-between">
-                                <span className={`text-[11px] font-mono font-black ${hasIp ? 'text-[#002855]' : 'text-slate-300'}`}>{srv.ip_address || '—'}</span>
+                                <span className={`text-[11px] tabular-nums font-black ${hasIp ? 'text-[#002855]' : 'text-slate-300'}`}>{srv.ip_address || '—'}</span>
                                 {hasIp && (
                                   <button
                                     onClick={(e) => { e.stopPropagation(); copyToClipboard(srv.ip_address!, 'IP'); }}
@@ -578,7 +578,7 @@ export default function Servers() {
                             <div className={`p-3 rounded-xl border ${hasAnydesk ? 'bg-blue-50/30 border-blue-100/50' : 'bg-slate-50 border-slate-100'}`}>
                               <label className="text-[10px] font-black text-slate-400 tracking-wider block mb-1">ID Remoto</label>
                               <div className="flex items-center justify-between">
-                                <span className={`text-[11px] font-mono font-black ${hasAnydesk ? 'text-red-600' : 'text-slate-300'}`}>{srv.anydesk_id || '—'}</span>
+                                <span className={`text-[11px] tabular-nums font-black ${hasAnydesk ? 'text-red-600' : 'text-slate-300'}`}>{srv.anydesk_id || '—'}</span>
                                 {hasAnydesk && (
                                   <button
                                     onClick={(e) => { e.stopPropagation(); copyToClipboard(srv.anydesk_id!, 'AnyDesk ID'); }}
@@ -669,7 +669,7 @@ export default function Servers() {
                           <TableCell>
                             <div className="flex flex-col items-start group/cell">
                               <div className="flex items-center justify-start gap-2">
-                                <span className={`text-[11px] font-mono font-semibold ${hasIp ? 'text-[#002855]' : 'text-slate-300'}`}>{srv.ip_address || '—'}</span>
+                                <span className={`text-[11px] tabular-nums font-semibold ${hasIp ? 'text-[#002855]' : 'text-slate-300'}`}>{srv.ip_address || '—'}</span>
                                 {hasIp && (
                                   <button
                                     onClick={(e) => { e.stopPropagation(); copyToClipboard(srv.ip_address!, 'IP'); }}
@@ -686,7 +686,7 @@ export default function Servers() {
                           <TableCell>
                             <div className="flex flex-col items-start group/cell">
                               <div className="flex items-center justify-start gap-2">
-                                <span className={`text-[11px] font-mono font-semibold ${hasAnydesk ? 'text-red-600' : 'text-slate-300'}`}>{srv.anydesk_id || '—'}</span>
+                                <span className={`text-[11px] tabular-nums font-semibold ${hasAnydesk ? 'text-red-600' : 'text-slate-300'}`}>{srv.anydesk_id || '—'}</span>
                                 {hasAnydesk && (
                                   <button
                                     onClick={(e) => { e.stopPropagation(); copyToClipboard(srv.anydesk_id!, 'AnyDesk ID'); }}
@@ -794,7 +794,7 @@ export default function Servers() {
                   <DetailModalCard className="space-y-2.5 sm:space-y-3">
                     <DetailModalRow label="Dirección IP">
                       <div className="flex items-center justify-between gap-2 min-w-0">
-                        <span className="font-mono text-[10px] sm:text-[11px] font-normal text-blue-600 break-all">{selectedServer.ip_address || '—'}</span>
+                        <span className="tabular-nums text-[10px] sm:text-[11px] font-normal text-blue-600 break-all">{selectedServer.ip_address || '—'}</span>
                         {selectedServer.ip_address && (
                           <button onClick={() => copyToClipboard(selectedServer.ip_address || '')} className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center hover:text-blue-600 transition-colors shrink-0">
                             <Copy size={14} />
@@ -804,7 +804,7 @@ export default function Servers() {
                     </DetailModalRow>
                     <DetailModalRow label="AnyDesk ID">
                       <div className="flex items-center justify-between gap-2 min-w-0">
-                        <span className="font-mono text-[10px] sm:text-[11px] font-normal text-blue-600">{selectedServer.anydesk_id || '—'}</span>
+                        <span className="tabular-nums text-[10px] sm:text-[11px] font-normal text-blue-600">{selectedServer.anydesk_id || '—'}</span>
                         {selectedServer.anydesk_id && (
                           <button onClick={() => copyToClipboard(selectedServer.anydesk_id || '')} className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center hover:text-blue-600 transition-colors shrink-0">
                             <Copy size={14} />
@@ -829,7 +829,7 @@ export default function Servers() {
                     </DetailModalRow>
                     <DetailModalRow label="Contraseña">
                       <div className="flex items-center justify-between gap-2 min-w-0">
-                        <span className="font-mono text-[10px] sm:text-xs font-normal text-slate-600 tracking-wide break-all">
+                        <span className="tabular-nums text-[10px] sm:text-xs font-normal text-slate-600 tracking-wide break-all">
                           {selectedServer.password ? '••••••••••••' : '—'}
                         </span>
                         {selectedServer.password && (
@@ -860,7 +860,7 @@ export default function Servers() {
                           </DetailModalRow>
                           <DetailModalRow label="Contraseña">
                             <div className="flex items-center justify-between gap-2 min-w-0">
-                              <span className="font-mono text-[10px] sm:text-xs font-normal text-slate-600 tracking-wide">••••••••••••</span>
+                              <span className="tabular-nums text-[10px] sm:text-xs font-normal text-slate-600 tracking-wide">••••••••••••</span>
                               <button onClick={() => copyToClipboard(cred.password || '')} className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center hover:text-blue-600 transition-colors shrink-0">
                                 <Copy size={14} />
                               </button>

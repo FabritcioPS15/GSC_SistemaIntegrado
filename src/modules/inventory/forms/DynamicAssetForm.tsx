@@ -429,7 +429,7 @@ export default function DynamicAssetForm({ onClose, onSaved, editAsset, initialC
       <div className="space-y-6">
         <FormSection title="IDENTIFICACIÓN" color="blue" columns={2}>
           <FormField label="Código Único">
-            <FormInput name="codigo_unico" value={form.formData.codigo_unico} onChange={form.handleChange} disabled className="bg-slate-100 text-slate-500 font-mono cursor-not-allowed" />
+            <FormInput name="codigo_unico" value={form.formData.codigo_unico} onChange={form.handleChange} disabled className="bg-slate-100 text-slate-500 tabular-nums cursor-not-allowed" />
           </FormField>
           <FormField label="Nombre del Activo" required>
             <FormInput name="item" value={form.formData.item} onChange={form.handleChange} placeholder="Ej. Laptop Dell Latitude" required />

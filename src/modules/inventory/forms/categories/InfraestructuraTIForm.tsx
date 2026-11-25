@@ -68,7 +68,7 @@ export default function InfraestructuraTIForm({ form, editAsset, onClose }: Prop
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <FormField label="Código único">
-            <FormInput name="codigo_unico" value={formData.codigo_unico} onChange={handleChange} placeholder="ACT-XXXXXX" className="font-mono bg-slate-100" readOnly />
+            <FormInput name="codigo_unico" value={formData.codigo_unico} onChange={handleChange} placeholder="ACT-XXXXXX" className="tabular-nums bg-slate-100" readOnly />
           </FormField>
           <FormField label="Nombre del Equipo" required>
             <FormInput name="item" value={formData.item} onChange={handleChange} placeholder="Ej. Servidor Dell PowerEdge" required />
@@ -109,7 +109,7 @@ export default function InfraestructuraTIForm({ form, editAsset, onClose }: Prop
             <FormInput name="model" value={formData.model} onChange={handleChange} placeholder="Ej: PowerEdge R750" />
           </FormField>
           <FormField label="Nº de serie">
-            <FormInput name="serial_number" value={formData.serial_number} onChange={handleChange} placeholder="S/N" className="font-mono" />
+            <FormInput name="serial_number" value={formData.serial_number} onChange={handleChange} placeholder="S/N" className="tabular-nums" />
           </FormField>
         </div>
         <CategoryRecommendation
@@ -193,7 +193,7 @@ export default function InfraestructuraTIForm({ form, editAsset, onClose }: Prop
             <FormInput name="ip_address" value={formData.ip_address} onChange={handleChange} placeholder="192.168.1.X" />
           </FormField>
           <FormField label="MAC Address">
-            <FormInput name="mac_address" value={formData.mac_address} onChange={handleChange} placeholder="AA:BB:CC:DD:EE:FF" className="font-mono" />
+            <FormInput name="mac_address" value={formData.mac_address} onChange={handleChange} placeholder="AA:BB:CC:DD:EE:FF" className="tabular-nums" />
           </FormField>
           {(subSlug === 'switches-red' || subSlug === 'servidores') && (
             <>

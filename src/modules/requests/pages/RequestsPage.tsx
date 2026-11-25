@@ -620,7 +620,7 @@ export default function RequestsPage() {
                 <div className="flex items-center gap-1 text-[10px] text-slate-500 mb-2">
                   <MapPin size={10} className="text-rose-400 shrink-0" />
                   <span className="truncate">{request.location?.name || 'No especificada'}</span>
-                  <span className="ml-auto font-mono text-slate-400">{new Date(request.created_at).toLocaleDateString('es-PE')}</span>
+                  <span className="ml-auto tabular-nums text-slate-400">{new Date(request.created_at).toLocaleDateString('es-PE')}</span>
                 </div>
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-[9px] font-semibold text-slate-500 truncate">

@@ -598,15 +598,15 @@ export default function MaintenanceForm({ onClose, onSave, editMaintenance, asse
         <FormGrid columns={3}>
           <div className="p-3 bg-slate-50 border border-slate-200">
             <p className="text-[9px] font-normal text-slate-400 uppercase tracking-wider">Mano de Obra</p>
-            <p className="text-sm font-normal text-blue-600 font-mono">S/ {parseFloat(formData.labor_cost || '0').toFixed(2)}</p>
+            <p className="text-sm font-normal text-blue-600 tabular-nums">S/ {parseFloat(formData.labor_cost || '0').toFixed(2)}</p>
           </div>
           <div className="p-3 bg-slate-50 border border-slate-200">
             <p className="text-[9px] font-normal text-slate-400 uppercase tracking-wider">Otros Gastos</p>
-            <p className="text-sm font-normal text-blue-600 font-mono">S/ {parseFloat(formData.other_costs || '0').toFixed(2)}</p>
+            <p className="text-sm font-normal text-blue-600 tabular-nums">S/ {parseFloat(formData.other_costs || '0').toFixed(2)}</p>
           </div>
           <div className="p-3 bg-[#002855] border border-[#002855]">
             <p className="text-[9px] font-normal text-blue-200 uppercase tracking-wider">Costo Total</p>
-            <p className="text-sm font-normal text-white font-mono">S/ {calculateTotalCost().toFixed(2)}</p>
+            <p className="text-sm font-normal text-white tabular-nums">S/ {calculateTotalCost().toFixed(2)}</p>
           </div>
         </FormGrid>
       </CollapsibleSection>

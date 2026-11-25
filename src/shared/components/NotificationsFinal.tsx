@@ -1,9 +1,17 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, Clock, Plus, CheckCircle, Archive, User, MapPin, Calendar, CalendarDays, CheckSquare, Trash2, X } from 'lucide-react';
+import { Bell, Clock, Plus, Check, CheckCircle, Archive, User, MapPin, Calendar, CalendarDays, CheckSquare, Trash2, X, Volume2, VolumeX, RefreshCw } from 'lucide-react';
 import { useAuth } from '../../app/providers/AuthContext';
 import { supabase } from '../services/supabase';
 import { useNotify } from '../hooks/useNotify';
+import NavbarDropdown from './ui/NavbarDropdown';
+
+const NOTIFICATION_ROLES = ['super_admin', 'gerencia', 'sistemas', 'supervisores', 'administradores', 'area_legal', 'area_contable', 'personalizado'];
+
+type NotificationsFinalProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+};
 
 // ─── Audio global compartido ───────────────────────────────────────────────
 // Mantenemos un único AudioContext reutilizable para evitar que el navegador
@@ -12,7 +20,9 @@ let _audioCtx: AudioContext | null = null;
 
 const getAudioContext = (): AudioContext => {
   if (!_audioCtx) {
-    _audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+    const AudioContextConstructor = window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioContextConstructor) throw new Error('AudioContext no disponible');
+    _audioCtx = new AudioContextConstructor();
   }
   return _audioCtx;
 };
@@ -34,7 +44,7 @@ const unlockAudioContext = () => {
     src.buffer = buf;
     src.connect(ctx.destination);
     src.start(0);
-  } catch (_) {/* ignorar */ }
+  } catch { /* ignorar */ }
 };
 
 /** Alerta de nuevo ticket — 3 dings ascendentes, fuerte y escandaloso. */
@@ -62,7 +72,7 @@ const playNotificationSound = () => {
         const t = ctx.currentTime + offset;
 
         // Mezcla sine + square para un tono más rico y escandaloso
-        ['sine', 'square'].forEach((type, i) => {
+        ['sine', 'square'].forEach((type) => {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
 
@@ -185,24 +195,21 @@ type Notification = {
   created_at: string;
 };
 
-export default function NotificationsFinal() {
+export default function NotificationsFinal({ open, onOpenChange }: NotificationsFinalProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { success: notifySuccess, error: notifyError } = useNotify();
   const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [showDropdown, setShowDropdown] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'unread' | 'read'>('unread');
   const [clearing, setClearing] = useState(false);
-  // true una vez que el AudioContext fue desbloqueado por gesto del usuario
   const [audioUnlocked, setAudioUnlocked] = useState(false);
-  // IDs de notificaciones ya conocidas — no disparan sonido al iniciar
   const knownIdsRef = useRef<Set<string> | null>(null);
-
-  // Roles que deben recibir notificaciones
-  const notificationRoles = ['super_admin', 'gerencia', 'sistemas', 'supervisores', 'administradores', 'area_legal', 'area_contable', 'personalizado'];
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const refreshIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const wasOpenRef = useRef(false);
 
   // Solicitar permisos de notificación del navegador
   useEffect(() => {
@@ -220,15 +227,59 @@ export default function NotificationsFinal() {
       unlockAudioContext();
       setAudioUnlocked(true);
       playNotificationSound();
-    } catch (_) {/* ignorar */ }
+    } catch { /* ignorar */ }
   };
 
+  const fetchNotifications = useCallback(async () => {
+    if (!user) return;
+
+    try {
+      const { data, error } = await supabase
+        .from('notifications')
+        .select('*')
+        .eq('target_role', user.role)
+        .order('created_at', { ascending: false })
+        .limit(50);
+
+      if (error) {
+        setError(`Error: ${error.message}`);
+        setLoading(false);
+        return;
+      }
+
+      const incoming = (data ?? []) as Notification[];
+
+      if (knownIdsRef.current === null) {
+        knownIdsRef.current = new Set(incoming.map(n => n.id));
+      } else {
+        const newOnes = incoming.filter(n => !knownIdsRef.current!.has(n.id));
+        newOnes.forEach(n => knownIdsRef.current!.add(n.id));
+
+        if (newOnes.some(n => n.type === 'ticket_created' || n.type === 'sutran_visit_scheduled')) {
+          playNotificationSound();
+        } else if (newOnes.some(n => n.type === 'ticket_closed' || n.type === 'sutran_visit_completed')) {
+          playClosedNotificationSound();
+        } else if (newOnes.length > 0) {
+          playStatusNotificationSound();
+        }
+      }
+
+      setNotifications(incoming);
+      setUnreadCount(incoming.filter(n => !n.read).length);
+      setError(null);
+      setLoading(false);
+    } catch {
+      setError('Error al cargar notificaciones');
+      setLoading(false);
+    }
+  }, [user]);
+
   useEffect(() => {
-    if (!user || !notificationRoles.includes(user.role)) {
+    if (!user || !NOTIFICATION_ROLES.includes(user.role)) {
       return;
     }
 
-    // Suscribirse a notificaciones en tiempo real
+    let isActive = true;
     const channel = supabase
       .channel('notifications')
       .on(
@@ -240,27 +291,24 @@ export default function NotificationsFinal() {
           filter: `target_role=eq.${user.role}`
         },
         (payload) => {
-          console.log('🔔 RECIBIDO EVENTO DE SUPABASE:', payload);
+          if (!isActive) return;
           const newNotification = payload.new as Notification;
 
-          // Agregar la notificación inmediatamente
           setNotifications(prev => [newNotification, ...prev].slice(0, 50));
-          setUnreadCount(prev => prev + 1);
+          if (!newNotification.read) {
+            setUnreadCount(prev => prev + 1);
+          }
 
-          // Registrar el ID para que el polling de respaldo no repita el sonido
           if (knownIdsRef.current) {
             knownIdsRef.current.add(newNotification.id);
           }
 
-          // Reproducir el sonido correspondiente al tipo de notificación
           try {
             playNotificationSoundForType(newNotification.type);
-            console.log('✅ Sonido de notificación ejecutado');
           } catch (error) {
-            console.error('❌ Error ejecutando sonido:', error);
+            console.error('Error al reproducir el sonido:', error);
           }
 
-          // Mostrar notificación del navegador
           try {
             if ('Notification' in window && Notification.permission === 'granted') {
               new Notification(newNotification.title, {
@@ -268,86 +316,38 @@ export default function NotificationsFinal() {
                 icon: '/favicon.ico'
               });
             }
-            console.log('✅ Notificación del navegador mostrada');
           } catch (error) {
-            console.error('❌ Error mostrando notificación del navegador:', error);
+            console.error('Error al mostrar la notificación del navegador:', error);
           }
         }
       )
       .subscribe((status) => {
+        if (!isActive) return;
         if (status === 'SUBSCRIBED') {
-          // Recargar una vez al suscribirse para asegurar datos frescos
+          if (refreshIntervalRef.current) {
+            clearInterval(refreshIntervalRef.current);
+            refreshIntervalRef.current = null;
+          }
           fetchNotifications();
         } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-          // Configurar recarga automática más frecuente
-          const autoRefreshInterval = setInterval(() => {
-            fetchNotifications();
-          }, 5000); // Cada 5 segundos
-
-          (window as any).notificationRefreshInterval = autoRefreshInterval;
+          if (refreshIntervalRef.current) {
+            clearInterval(refreshIntervalRef.current);
+          }
+          refreshIntervalRef.current = setInterval(fetchNotifications, 5000);
         }
       });
 
-    // Cargar notificaciones existentes (primera carga — no sonido)
     fetchNotifications();
 
     return () => {
+      isActive = false;
       supabase.removeChannel(channel);
-
-      if ((window as any).notificationRefreshInterval) {
-        clearInterval((window as any).notificationRefreshInterval);
-        delete (window as any).notificationRefreshInterval;
+      if (refreshIntervalRef.current) {
+        clearInterval(refreshIntervalRef.current);
+        refreshIntervalRef.current = null;
       }
     };
-  }, [user?.id, user?.role]);
-
-  const fetchNotifications = async () => {
-    if (!user) return;
-
-    try {
-      const { data, error } = await supabase
-        .from('notifications')
-        .select('*')
-        .eq('target_role', user.role)
-        .order('created_at', { ascending: false })
-        .limit(50);
-
-      if (!error && data) {
-        const incoming = data as Notification[];
-
-        if (knownIdsRef.current === null) {
-          // Primera carga: registrar IDs existentes sin sonar
-          knownIdsRef.current = new Set(incoming.map(n => n.id));
-          setLoading(false);
-        } else {
-          // Cargas siguientes: detectar IDs nuevos
-          const newOnes = incoming.filter(n => !knownIdsRef.current!.has(n.id));
-          if (newOnes.length > 0) {
-            // Registrar nuevos IDs para no volver a sonar
-            newOnes.forEach(n => knownIdsRef.current!.add(n.id));
-
-            // Priorizar la alerta de ticket nuevo sobre los cambios de estado
-            if (newOnes.some(n => n.type === 'ticket_created' || n.type === 'sutran_visit_scheduled')) {
-              playNotificationSound();
-            } else if (newOnes.some(n => n.type === 'ticket_closed' || n.type === 'sutran_visit_completed')) {
-              playClosedNotificationSound();
-            } else {
-              playStatusNotificationSound();
-            }
-          }
-        }
-
-        setNotifications(incoming);
-        setUnreadCount(incoming.filter(n => !n.read).length);
-      } else if (error) {
-        setError(`Error: ${error.message}`);
-        setLoading(false);
-      }
-    } catch (error) {
-      setError('Error al cargar notificaciones');
-      setLoading(false);
-    }
-  };
+  }, [fetchNotifications, user]);
 
   const markAsRead = async (notificationId: string) => {
     try {
@@ -367,12 +367,12 @@ export default function NotificationsFinal() {
 
       // Actualizar contador de no leídas
       setUnreadCount(prev => Math.max(0, prev - 1));
-    } catch (error) {
-      // Error handling
+    } catch {
+      return;
     }
   };
 
-  const markAllAsRead = async () => {
+  const markAllAsRead = useCallback(async () => {
     const unreadNotifications = notifications.filter(n => !n.read);
 
     if (unreadNotifications.length === 0) return;
@@ -393,10 +393,10 @@ export default function NotificationsFinal() {
       );
 
       setUnreadCount(0);
-    } catch (error) {
-      // Error handling
+    } catch {
+      return;
     }
-  };
+  }, [notifications]);
 
   const deleteNotification = async (notificationId: string) => {
     try {
@@ -412,10 +412,10 @@ export default function NotificationsFinal() {
           setUnreadCount(prev => Math.max(0, prev - 1));
         }
       } else {
-        console.log('❌ Error deleting notification:', error);
+        console.error('Error al eliminar la notificación:', error);
       }
-    } catch (error) {
-      console.log('❌ Error deleting notification:', error);
+    } catch {
+      console.error('Error al eliminar la notificación.');
     }
   };
 
@@ -431,7 +431,7 @@ export default function NotificationsFinal() {
         .select('id');
 
       if (error) {
-        console.error('❌ Error clearing notifications:', error);
+        console.error('Error al limpiar las notificaciones:', error);
         notifyError('No se pudieron eliminar las notificaciones. Intenta nuevamente.');
         return;
       }
@@ -448,24 +448,38 @@ export default function NotificationsFinal() {
       setActiveTab('unread');
       notifySuccess('Notificaciones eliminadas correctamente.', 'Limpiar notificaciones');
     } catch (error) {
-      console.error('❌ Error clearing notifications:', error);
+      console.error('Error al limpiar las notificaciones:', error);
       notifyError('Ocurrió un error al limpiar las notificaciones.');
     } finally {
       setClearing(false);
     }
   };
 
-  // Marcar todas como leídas cuando se CIERRA el dropdown
   useEffect(() => {
-    if (!showDropdown && unreadCount > 0) {
-      markAllAsRead();
-    }
-
-    // Al abrir el dropdown, nos aseguramos de estar en la pestaña de Nuevas
-    if (showDropdown) {
+    if (open) {
       setActiveTab('unread');
     }
-  }, [showDropdown]);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open && wasOpenRef.current && unreadCount > 0) {
+      void markAllAsRead();
+    }
+    wasOpenRef.current = open;
+  }, [open, markAllAsRead, unreadCount]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        onOpenChange(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [open, onOpenChange]);
 
   const getNotificationIcon = (type: string) => {
     switch (type) {
@@ -537,205 +551,211 @@ export default function NotificationsFinal() {
     if (diffMins < 60) return `Hace ${diffMins} min`;
     if (diffHours < 24) return `Hace ${diffHours} h`;
     if (diffDays < 7) return `Hace ${diffDays} días`;
-    return date.toLocaleDateString();
+    return date.toLocaleDateString('es-PE');
   };
 
-  if (!user || !notificationRoles.includes(user.role)) {
+  if (!user || !NOTIFICATION_ROLES.includes(user.role)) {
     return null;
   }
 
   return (
-    <div className="relative">
+    <div className="relative" ref={dropdownRef}>
       <button
+        type="button"
         onClick={() => {
-          // El clic en la campana ES un gesto del usuario → desbloquear audio aquí.
           if (!audioUnlocked) {
-            try { unlockAudioContext(); setAudioUnlocked(true); } catch (_) { }
+            unlockAudioContext();
+            setAudioUnlocked(true);
           }
-          setShowDropdown(!showDropdown);
+          onOpenChange(!open);
         }}
-        className="relative p-2 rounded-xl hover:bg-white/10 transition-colors group"
+        className={`
+          relative flex h-10 w-10 items-center justify-center rounded-xl border transition-all duration-300
+          ${open
+            ? 'border-orange-600 bg-orange-600 text-white shadow-lg shadow-orange-200'
+            : 'border-orange-500 bg-orange-500 text-white shadow-sm shadow-orange-200 hover:border-orange-600 hover:bg-orange-600'}
+        `}
         title="Notificaciones"
+        aria-label={`Notificaciones${unreadCount > 0 ? `, ${unreadCount} sin leer` : ''}`}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        aria-controls="notifications-navbar-dropdown"
       >
-        <Bell className="w-5 h-5 text-black group-hover:text-gray-700 transition-colors" />
+        <Bell size={18} />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-xs font-normal rounded-full flex items-center justify-center animate-pulse">
+          <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-white bg-rose-600 px-1 text-[9px] font-bold text-white shadow-sm">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
       </button>
 
-      {showDropdown && (
-        <>
-          <div
-            className="fixed inset-0 z-40"
-            onClick={() => setShowDropdown(false)}
-          />
-
-          <div className="absolute left-1/2 sm:right-0 top-12 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 max-h-96 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200 sm:left-auto left-1/2 sm:translate-x-0 -translate-x-1/2">
-            <div className="p-3 sm:p-4 border-b border-slate-200 bg-[#001529]">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="font-normal text-white text-sm sm:text-base">Notificaciones</h3>
-                <div className="flex items-center gap-2">
-                  {unreadCount > 0 && (
-                    <span className="bg-blue-600 text-white text-xs font-normal px-2 py-1 rounded-full">
-                      {unreadCount} nuevas
-                    </span>
-                  )}
-                  {/* Botón de prueba de sonido — también desbloquea el AudioContext */}
-                  <button
-                    onClick={handleUnlockAndPlay}
-                    className="flex items-center gap-1 px-2 py-1 rounded-lg border border-yellow-400 bg-yellow-400 hover:bg-yellow-300 text-yellow-900 transition-all text-xs font-normal"
-                    title={audioUnlocked ? 'Probar sonido de alerta' : 'Activar y probar sonido'}
-                  >
-                    <span>{audioUnlocked ? '🔊' : '🔇'}</span>
-                    <span>{audioUnlocked ? 'Test' : 'Activar'}</span>
-                  </button>
-                  {notifications.length > 0 && (
-                    <button
-                      onClick={clearAllNotifications}
-                      disabled={clearing}
-                      className="flex items-center gap-1 px-2 py-1 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 hover:text-red-700 transition-all text-xs font-normal disabled:opacity-50 disabled:cursor-not-allowed"
-                      title="Limpiar todas las notificaciones"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                      <span>{clearing ? 'Limpiando...' : 'Limpiar'}</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Tabs */}
-              <div className="flex gap-2 border-b border-slate-100">
+      {open && (
+        <NavbarDropdown
+          id="notifications-navbar-dropdown"
+          ariaLabel="Notificaciones"
+          title="Notificaciones"
+          subtitle={loading ? 'Cargando notificaciones...' : unreadCount > 0 ? `${unreadCount} sin leer` : 'Todo al día'}
+          icon={<Bell size={18} />}
+          actions={
+            <>
+              <button
+                type="button"
+                onClick={handleUnlockAndPlay}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-white transition-colors hover:bg-white/20"
+                title={audioUnlocked ? 'Probar sonido de alerta' : 'Activar y probar sonido'}
+                aria-label={audioUnlocked ? 'Probar sonido de alerta' : 'Activar y probar sonido'}
+              >
+                {audioUnlocked ? <Volume2 size={15} /> : <VolumeX size={15} />}
+              </button>
+              {notifications.length > 0 && (
                 <button
-                  onClick={() => setActiveTab('unread')}
-                  className={`px-3 py-2 text-xs font-medium transition-colors border-b-2 ${activeTab === 'unread'
-                    ? 'text-blue-600 border-blue-600'
-                    : 'text-white border-transparent hover:text-slate-700'
-                    }`}
+                  type="button"
+                  onClick={clearAllNotifications}
+                  disabled={clearing}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-white transition-colors hover:bg-rose-500/80 disabled:cursor-not-allowed disabled:opacity-50"
+                  title="Limpiar todas las notificaciones"
+                  aria-label="Limpiar todas las notificaciones"
                 >
-                  Nuevas ({unreadCount})
+                  <Trash2 size={14} />
                 </button>
-                <button
-                  onClick={() => setActiveTab('read')}
-                  className={`px-3 py-2 text-xs font-medium transition-colors border-b-2 ${activeTab === 'read'
-                    ? 'text-blue-600 border-blue-600'
-                    : 'text-white border-transparent hover:text-slate-700'
-                    }`}
-                >
-                  Leídas ({notifications.length - unreadCount})
-                </button>
-              </div>
-            </div>
-
-            <div className="overflow-y-auto max-h-80">
-              {loading ? (
-                <div className="p-8 text-center">
-                  <Bell className="w-12 h-12 text-slate-300 mx-auto mb-3 animate-pulse" />
-                  <p className="text-slate-600 font-medium">Cargando notificaciones...</p>
-                </div>
-              ) : error ? (
-                <div className="p-8 text-center">
-                  <Bell className="w-12 h-12 text-red-300 mx-auto mb-3" />
-                  <p className="text-red-600 font-medium">Error al cargar notificaciones</p>
-                  <button
-                    onClick={fetchNotifications}
-                    className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-                  >
-                    Reintentar
-                  </button>
-                </div>
-              ) : filteredNotifications.length === 0 ? (
-                <div className="p-8 text-center">
-                  <Bell className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-                  <p className="text-slate-600 font-medium">No tienes notificaciones</p>
-                  <p className="text-xs text-slate-500 mt-2">Las notificaciones aparecerán aquí cuando se creen, atiendan o resuelvan tickets</p>
-                </div>
-              ) : (
-                filteredNotifications.map(notification => (
-                  <div
-                    key={notification.id}
-                    className={`p-3 sm:p-4 border-b border-slate-100 hover:bg-slate-50 transition-colors ${!notification.read ? 'bg-blue-50/50' : ''
-                      }`}
-                  >
-                    <div className="flex items-center gap-2 sm:gap-3">
-                      <div
-                        className="flex-1 cursor-pointer flex items-center gap-2 sm:gap-3"
-                        onClick={() => {
-                          markAsRead(notification.id);
-                          setShowDropdown(false);
-                          if (notification.type.startsWith('ticket_') && notification.ticket_id) {
-                            navigate(`/ticket/${notification.ticket_id}`);
-                          } else if (notification.type.startsWith('sutran_visit_')) {
-                            navigate('/sutran/future-visits');
-                          }
-                        }}
-                      >
-                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center border shadow-sm flex-shrink-0 ${getNotificationColor(notification.type)}`}>
-                          {getNotificationIcon(notification.type)}
-                        </div>
-
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1">
-                            <h4 className="font-normal text-xs sm:text-sm text-slate-900 truncate">
-                              {notification.title}
-                            </h4>
-                            {!notification.read && (
-                              <span className="w-2 h-2 bg-blue-600 rounded-full flex-shrink-0"></span>
-                            )}
-                          </div>
-
-                          <p className="text-xs text-slate-600 mb-2 line-clamp-2">
-                            {notification.message}
-                          </p>
-
-                          <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs text-slate-500">
-                            <div className="flex items-center gap-1">
-                              <User className="w-3 h-3" />
-                              <span className="truncate">{notification.user_name}</span>
-                            </div>
-                            {notification.location_name && (
-                              <div className="flex items-center gap-1">
-                                <MapPin className="w-3 h-3" />
-                                <span className="truncate">{notification.location_name}</span>
-                              </div>
-                            )}
-                            <div className="flex items-center gap-1">
-                              <Calendar className="w-3 h-3" />
-                              <span>{formatTime(notification.created_at)}</span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          deleteNotification(notification.id);
-                        }}
-                        className="p-2 rounded-lg bg-red-100 hover:bg-red-200 text-red-600 hover:text-red-700 transition-all border border-red-200 shadow-sm flex-shrink-0"
-                        title="Eliminar notificación"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                ))
               )}
-            </div>
+            </>
+          }
+        >
 
-            {filteredNotifications.length > 0 && (
-              <div className="p-2 sm:p-3 border-t border-slate-200">
+          <div className="flex shrink-0 gap-1 border-b border-gray-100 bg-white px-3" role="tablist" aria-label="Filtrar notificaciones">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'unread'}
+              onClick={() => setActiveTab('unread')}
+              className={`border-b-2 px-3 py-2.5 text-xs font-bold transition-colors ${activeTab === 'unread' ? 'border-orange-500 text-orange-600' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
+            >
+              Nuevas ({unreadCount})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'read'}
+              onClick={() => setActiveTab('read')}
+              className={`border-b-2 px-3 py-2.5 text-xs font-bold transition-colors ${activeTab === 'read' ? 'border-orange-500 text-orange-600' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
+            >
+              Leídas ({notifications.length - unreadCount})
+            </button>
+          </div>
+
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {loading ? (
+              <div className="flex flex-col items-center gap-3 p-8 text-center">
+                <Bell size={30} className="text-slate-300" />
+                <p className="text-xs font-medium text-slate-500">Cargando notificaciones...</p>
+              </div>
+            ) : error ? (
+              <div className="flex flex-col items-center p-8 text-center">
+                <Bell size={30} className="mb-3 text-rose-300" />
+                <p className="text-sm font-semibold text-slate-700">No se pudieron cargar las notificaciones</p>
                 <button
-                  onClick={() => setShowDropdown(false)}
-                  className="w-full text-center text-xs font-normal text-blue-600 hover:text-blue-700 transition-colors py-1 sm:py-2"
+                  type="button"
+                  onClick={fetchNotifications}
+                  className="mt-4 inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 transition-colors hover:bg-slate-50"
                 >
-                  Cerrar notificaciones
+                  <RefreshCw size={13} /> Reintentar
                 </button>
               </div>
+            ) : filteredNotifications.length === 0 ? (
+              <div className="p-8 text-center">
+                <Bell size={30} className="mx-auto mb-3 text-slate-300" />
+                <p className="text-sm font-semibold text-slate-600">
+                  {activeTab === 'unread' ? 'No tienes notificaciones nuevas' : 'No tienes notificaciones leídas'}
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                  {activeTab === 'unread'
+                    ? 'Aquí aparecerán los avisos de tickets y visitas SUTRAN.'
+                    : 'Las notificaciones que marques como leídas se mostrarán aquí.'}
+                </p>
+              </div>
+            ) : (
+              filteredNotifications.map(notification => (
+                <div
+                  key={notification.id}
+                  className={`flex items-start gap-2 border-b border-gray-100 p-3 transition-colors last:border-b-0 hover:bg-slate-50 sm:gap-3 sm:p-4 ${!notification.read ? 'bg-orange-50/40' : ''}`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void markAsRead(notification.id);
+                      onOpenChange(false);
+                      if (notification.type.startsWith('ticket_') && notification.ticket_id) {
+                        navigate(`/ticket/${notification.ticket_id}`);
+                      } else if (notification.type.startsWith('sutran_visit_')) {
+                        navigate('/sutran/future-visits');
+                      }
+                    }}
+                    className="flex min-w-0 flex-1 items-start gap-3 rounded-lg text-left focus:outline-none"
+                  >
+                    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border shadow-sm ${getNotificationColor(notification.type)}`}>
+                      {getNotificationIcon(notification.type)}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-2">
+                        <span className="truncate text-sm font-bold text-slate-900">{notification.title}</span>
+                        {!notification.read && <span className="h-2 w-2 shrink-0 rounded-full bg-orange-500" />}
+                      </span>
+                      <span className="mt-1 line-clamp-2 block text-xs leading-relaxed text-slate-600">{notification.message}</span>
+                      <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                        <span className="flex min-w-0 items-center gap-1">
+                          <User size={12} className="shrink-0" />
+                          <span className="truncate">{notification.user_name}</span>
+                        </span>
+                        {notification.location_name && (
+                          <span className="flex min-w-0 items-center gap-1">
+                            <MapPin size={12} className="shrink-0" />
+                            <span className="truncate">{notification.location_name}</span>
+                          </span>
+                        )}
+                        <span className="flex items-center gap-1">
+                          <Calendar size={12} />
+                          {formatTime(notification.created_at)}
+                        </span>
+                      </span>
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => deleteNotification(notification.id)}
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-rose-100 bg-rose-50 text-rose-500 transition-colors hover:bg-rose-100 hover:text-rose-700"
+                    title="Eliminar notificación"
+                    aria-label="Eliminar notificación"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              ))
             )}
           </div>
-        </>
+
+          {notifications.length > 0 && (
+            <div className="flex shrink-0 items-center justify-between gap-2 border-t border-gray-100 bg-gray-50 p-3">
+              {unreadCount > 0 ? (
+                <button
+                  type="button"
+                  onClick={markAllAsRead}
+                  className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-bold text-orange-600 transition-colors hover:bg-orange-50"
+                >
+                  <Check size={13} /> Marcar todas como leídas
+                </button>
+              ) : <span />}
+              <button
+                type="button"
+                onClick={() => onOpenChange(false)}
+                className="rounded-lg px-2 py-1.5 text-[11px] font-bold text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
+              >
+                Cerrar
+              </button>
+            </div>
+          )}
+        </NavbarDropdown>
       )}
     </div>
   );

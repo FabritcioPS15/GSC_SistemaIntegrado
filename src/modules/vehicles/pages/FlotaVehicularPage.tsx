@@ -470,7 +470,7 @@ export default function FlotaVehicular() {
     return (
       <div className="inline-flex flex-col items-center bg-white border-2 border-slate-800 rounded-md shadow-sm overflow-hidden min-w-[90px]">
         <div className="w-full h-1.5 bg-[#002855]" />
-        <span className="px-2 py-0.5 font-mono text-[14px] font-black text-slate-800 tracking-wider leading-none my-1">
+        <span className="px-2 py-0.5 tabular-nums text-[14px] font-black text-slate-800 tracking-wider leading-none my-1">
           {placa}
         </span>
       </div>
@@ -1083,7 +1083,7 @@ export default function FlotaVehicular() {
                               className="w-4 h-4 rounded border-slate-300 text-[#002855] focus:ring-[#002855]/30 cursor-pointer shrink-0"
                             />
                           )}
-                          <span className="font-mono text-[13px] font-black text-slate-900 tracking-wider">{v.placa}</span>
+                          <span className="tabular-nums text-[13px] font-black text-slate-900 tracking-wider">{v.placa}</span>
                         </div>
                         <span className="text-[14px] font-semibold text-slate-800">
                           {v.estado === 'en_proceso' ? 'En Proceso' : v.estado === 'activa' ? 'Activa' : 'Inactiva'}

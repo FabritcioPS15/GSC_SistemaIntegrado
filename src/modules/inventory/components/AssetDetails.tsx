@@ -153,7 +153,7 @@ export default function AssetDetails({ asset, onClose, onEdit }: AssetDetailsPro
               <DetailModalCard className="space-y-2.5 sm:space-y-3">
                 <DetailModalRow label="Código Único">
                   <div className="flex items-center gap-1.5 justify-end">
-                    <span className="font-mono text-[10px] sm:text-xs font-bold text-slate-700">
+                    <span className="tabular-nums text-[10px] sm:text-xs font-bold text-slate-700">
                       {asset.codigo_unico || 'S/C'}
                     </span>
                     {asset.codigo_unico && (
@@ -165,7 +165,7 @@ export default function AssetDetails({ asset, onClose, onEdit }: AssetDetailsPro
                 </DetailModalRow>
                 <DetailModalRow label="Nº de Serie">
                   <div className="flex items-center gap-1.5 justify-end">
-                    <span className="font-mono text-[10px] sm:text-xs font-normal text-slate-700">
+                    <span className="tabular-nums text-[10px] sm:text-xs font-normal text-slate-700">
                       {asset.serial_number || 'S/N'}
                     </span>
                     {asset.serial_number && (
@@ -225,7 +225,7 @@ export default function AssetDetails({ asset, onClose, onEdit }: AssetDetailsPro
                     <div className="bg-white border border-slate-200 p-2.5 sm:p-3 rounded-sm">
                       <span className="text-[8px] sm:text-[9px] font-normal text-slate-400 block mb-1.5">Dirección IPv4</span>
                       <div className="flex items-center justify-between gap-2 min-w-0">
-                        <span className="font-mono text-[11px] sm:text-xs font-normal text-blue-600 break-all">{asset.ip_address}</span>
+                        <span className="tabular-nums text-[11px] sm:text-xs font-normal text-blue-600 break-all">{asset.ip_address}</span>
                         <button type="button" onClick={() => copyToClipboard(asset.ip_address)} className="p-1 hover:text-blue-600 transition-colors" title="Copiar">
                           <Copy size={12} />
                         </button>
@@ -237,7 +237,7 @@ export default function AssetDetails({ asset, onClose, onEdit }: AssetDetailsPro
                     <div className="bg-white border border-slate-200 p-2.5 sm:p-3 rounded-sm">
                       <span className="text-[8px] sm:text-[9px] font-normal text-slate-400 block mb-1.5">AnyDesk ID</span>
                       <div className="flex items-center justify-between gap-2 min-w-0">
-                        <span className="font-mono text-[11px] sm:text-xs font-normal text-blue-600 break-all">{asset.anydesk_id}</span>
+                        <span className="tabular-nums text-[11px] sm:text-xs font-normal text-blue-600 break-all">{asset.anydesk_id}</span>
                         <button type="button" onClick={() => copyToClipboard(asset.anydesk_id)} className="p-1 hover:text-blue-600 transition-colors" title="Copiar">
                           <Copy size={12} />
                         </button>
@@ -321,7 +321,7 @@ export default function AssetDetails({ asset, onClose, onEdit }: AssetDetailsPro
                     {asset.imei && (
                       <div className="col-span-2">
                         <span className="text-slate-400 block text-[8px] uppercase">IMEI</span>
-                        <span className="text-slate-700 font-mono text-[10px]">{asset.imei}</span>
+                        <span className="text-slate-700 tabular-nums text-[10px]">{asset.imei}</span>
                       </div>
                     )}
                     {asset.operator && (

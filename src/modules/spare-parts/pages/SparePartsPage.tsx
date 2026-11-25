@@ -459,7 +459,7 @@ export default function SpareParts() {
                   <div className="flex items-center gap-2">
                     <span className="text-[12px] font-black text-[#002855] tracking-[0.2em]">{part.category}</span>
                     <div className="w-1 h-1 bg-slate-200 rounded-full" />
-                    <span className="text-[10px] font-mono font-bold text-slate-400 uppercase">{part.part_number}</span>
+                    <span className="text-[10px] tabular-nums font-bold text-slate-400 uppercase">{part.part_number}</span>
                   </div>
                 </div>
 
@@ -514,7 +514,7 @@ export default function SpareParts() {
                           </div>
                           <div>
                             <p className="font-black text-[#002855] uppercase tracking-tight text-sm">{part.name}</p>
-                            <p className="text-[10px] text-slate-400 font-mono">{part.part_number}</p>
+                            <p className="text-[10px] text-slate-400 tabular-nums">{part.part_number}</p>
                           </div>
                         </div>
                       </TableCell>
@@ -626,7 +626,7 @@ export default function SpareParts() {
                     </span>
                   </DetailModalRow>
                   <DetailModalRow label="Precio Unitario">
-                    <span className="text-[10px] sm:text-[11px] font-mono font-normal text-slate-700">
+                    <span className="text-[10px] sm:text-[11px] tabular-nums font-normal text-slate-700">
                       ${selectedPart.unit_price.toFixed(2)}
                     </span>
                   </DetailModalRow>

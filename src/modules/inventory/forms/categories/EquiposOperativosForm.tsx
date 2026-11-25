@@ -39,7 +39,7 @@ export default function EquiposOperativosForm({ form, editAsset, onClose }: Prop
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <FormField label="Código único">
-            <FormInput name="codigo_unico" value={formData.codigo_unico} onChange={handleChange} placeholder="ACT-XXXXXX" className="font-mono bg-slate-100" readOnly />
+            <FormInput name="codigo_unico" value={formData.codigo_unico} onChange={handleChange} placeholder="ACT-XXXXXX" className="tabular-nums bg-slate-100" readOnly />
           </FormField>
           <FormField label="Nombre del Equipo" required>
             <FormInput name="item" value={formData.item} onChange={handleChange} placeholder="Ej. Analizador de gases" required />
@@ -80,7 +80,7 @@ export default function EquiposOperativosForm({ form, editAsset, onClose }: Prop
             <FormInput name="model" value={formData.model} onChange={handleChange} placeholder="Ej: BEA 460" />
           </FormField>
           <FormField label="Nº de serie">
-            <FormInput name="serial_number" value={formData.serial_number} onChange={handleChange} placeholder="S/N" className="font-mono" />
+            <FormInput name="serial_number" value={formData.serial_number} onChange={handleChange} placeholder="S/N" className="tabular-nums" />
           </FormField>
         </div>
         <CategoryRecommendation

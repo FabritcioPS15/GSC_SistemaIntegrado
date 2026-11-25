@@ -239,6 +239,7 @@ export default function Users() {
     users: 'Usuarios',
     locations: 'Sedes',
     sutran: 'Sutran',
+    settings: 'Configuración',
     mtc: 'MTC Accesos',
     servers: 'Servidores',
     painpoint: 'Painpoints',
@@ -854,12 +855,12 @@ export default function Users() {
                     </div>
                     <div>
                       <span className="text-[9px] text-slate-400 uppercase font-semibold">Correo Electrónico</span>
-                      <p className="text-[11px] font-mono text-slate-700 break-all">{selectedUser.email}</p>
+                      <p className="text-[11px] tabular-nums text-slate-700 break-all">{selectedUser.email}</p>
                     </div>
                     {selectedUser.phone && (
                       <div>
                         <span className="text-[9px] text-slate-400 uppercase font-semibold">Teléfono</span>
-                        <p className="text-[11px] font-mono text-slate-700">{selectedUser.phone}</p>
+                        <p className="text-[11px] tabular-nums text-slate-700">{selectedUser.phone}</p>
                       </div>
                     )}
                   </div>

@@ -22,28 +22,22 @@ import {
   Wrench,
   Users,
   MapPin,
-  LogOut,
   ChevronLeft,
   ChevronRight,
   ChevronDown,
   Ticket,
   ClipboardList,
-  Building2,
   Building,
   Key,
   Car,
-  Send,
   FileText,
   Award,
-  Map,
   FileCheck,
   BarChart3,
-  DollarSign,
   FolderOpen,
   ExternalLink,
   LayoutGrid,
   Activity,
-  Truck,
   Briefcase,
   Settings
 } from 'lucide-react';
@@ -51,6 +45,7 @@ import { GiCctvCamera } from 'react-icons/gi';
 import { Trash2 } from 'lucide-react';
 import { GrServerCluster } from 'react-icons/gr';
 import { useAuth } from '../providers/AuthContext';
+import SutranIcon from './SutranIcon';
 
 interface SubmenuItem {
   id: string;
@@ -68,7 +63,7 @@ interface SubmenuItem {
 interface MenuItem {
   id: string;
   label: string;
-  icon: any;
+  icon: React.ElementType;
   path: string;
   hasSubmenu?: boolean;
   submenu?: SubmenuItem[];
@@ -79,7 +74,7 @@ interface MenuItem {
 
 interface Section {
   title: string;
-  icon: any;
+  icon: React.ElementType;
   items: MenuItem[];
 }
 
@@ -97,13 +92,13 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
     { id: 'checklist-escon', label: 'ESCON', path: '/checklist/escon' },
     { id: 'checklist-ecsal', label: 'ECSAL', path: '/checklist/ecsal' },
     { id: 'checklist-citv', label: 'CITV', path: '/checklist/citv' },
-    { id: 'checklist-comentarios', label: 'Comentarios', path: '/checklist/comentarios', noDelete: true },
+    { id: 'checklist-comentarios', label: 'Comentarios', path: '/checklist/comentarios', permissionId: 'checklist', noDelete: true },
   ]);
 
   const handleDeleteChecklistItem = (id: string) => {
     setChecklistItems(prev => prev.filter(item => item.id !== id));
   };
-  const { hasPermission, logout } = useAuth();
+  const { hasPermission } = useAuth();
   const [openSubmenus, setOpenSubmenus] = useState<Set<string>>(new Set());
   const [closedSections, setClosedSections] = useState<Set<string>>(() => {
     try {
@@ -204,7 +199,7 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
             { id: 'checklist-escon', label: 'ESCON', path: '/checklist/escon' },
             { id: 'checklist-ecsal', label: 'ECSAL', path: '/checklist/ecsal' },
             { id: 'checklist-citv', label: 'CITV', path: '/checklist/citv' },
-            { id: 'checklist-comentarios', label: 'Comentarios', path: '/checklist/comentarios', noDelete: true },
+            { id: 'checklist-comentarios', label: 'Comentarios', path: '/checklist/comentarios', permissionId: 'checklist', noDelete: true },
           ]
         },
       ]
@@ -221,11 +216,11 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
           hasSubmenu: true,
           submenu: [
             { id: 'inventory-all', label: 'Ver Todo', path: '/inventory/all' },
-            { id: 'cat-tecnologia', label: 'Tecnología', path: '/inventory/tecnologia' },
-            { id: 'cat-seguridad', label: 'Seguridad y Control', path: '/inventory/seguridad-control' },
-            { id: 'cat-operativos', label: 'Equipos de Línea', path: '/inventory/equipos-operativos' },
-            { id: 'cat-mobiliario', label: 'Mobiliario', path: '/inventory/mobiliario' },
-            { id: 'cat-suministros', label: 'Útiles y Suministros', path: '/inventory/utiles-suministros' },
+            { id: 'inventory-tecnologia', label: 'Tecnología', path: '/inventory/tecnologia' },
+            { id: 'inventory-seguridad-control', label: 'Seguridad y Control', path: '/inventory/seguridad-control' },
+            { id: 'inventory-equipos-operativos', label: 'Equipos de Línea', path: '/inventory/equipos-operativos' },
+            { id: 'inventory-mobiliario', label: 'Mobiliario', path: '/inventory/mobiliario' },
+            { id: 'inventory-utiles-suministros', label: 'Útiles y Suministros', path: '/inventory/utiles-suministros' },
           ]
         },
         {
@@ -250,9 +245,20 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
     },
     {
       title: 'SUTRAN',
-      icon: Truck,
+      icon: SutranIcon,
       items: [
-        { id: 'sutran', label: 'Sutran', icon: Building2, path: '/sutran' },
+        {
+          id: 'sutran',
+          label: 'SUTRAN',
+          icon: SutranIcon,
+          path: '/sutran',
+          hasSubmenu: true,
+          submenu: [
+            { id: 'sutran-visits', label: 'Visitas de Sutran', path: '/sutran', permissionId: 'sutran' },
+            { id: 'sutran-letters', label: 'Cartas SUTRAN', path: '/sutran/cartas', permissionId: 'sutran' },
+            { id: 'sutran-presentations', label: 'Presentados en inspecciones', path: '/sutran/presentados', permissionId: 'sutran' },
+          ],
+        },
         {
           id: 'sutran-folder',
           label: 'Folders SUTRAN',
@@ -279,7 +285,6 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
         },
         { id: 'mtc', label: 'MTC Accesos', icon: Key, path: '/mtc' },
         { id: 'titulos-habilitantes', label: 'Títulos Habilitantes', icon: Award, path: '/titulos-habilitantes' },
-        { id: 'planos-defensa-civil', label: 'Planos Defensa Civil', icon: Map, path: '/planos-defensa-civil' },
       ]
     },
     {
@@ -290,17 +295,6 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
         { id: 'locations', label: 'Sedes', icon: MapPin, path: '/locations' },
         { id: 'companies', label: 'Unidades de Negocio', icon: Building, path: '/companies' },
         { id: 'servers', label: 'Servidores', icon: GrServerCluster, path: '/servers' },
-        {
-          id: 'sent',
-          label: 'Enviados',
-          icon: Send,
-          path: '/sent',
-          hasSubmenu: true,
-          submenu: [
-            { id: 'sent-lima', label: 'Lima', path: '/sent/lima' },
-            { id: 'sent-provincias', label: 'Provincias', path: '/sent/provincias' },
-          ]
-        },
       ]
     },
     {
@@ -308,10 +302,16 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
       icon: Settings,
       items: [
         { id: 'reports', label: 'Reportes', icon: BarChart3, path: '/reports' },
+        { id: 'settings', label: 'Configuración', icon: Settings, path: '/settings' },
         { id: 'audit', label: 'Auditoría', icon: FileText, path: '/audit' },
       ]
     }
   ];
+
+  const getVisibleSubmenu = (item: MenuItem) => {
+    const items = item.id === 'checklist' ? checklistItems : item.submenu ?? [];
+    return items.filter(sub => hasPermission(sub.permissionId ?? sub.id));
+  };
 
   const isPathActive = (path: string) => {
     if (path === '/' && location.pathname !== '/') return false;
@@ -324,10 +324,15 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
         {`
           .sidebar-scroll::-webkit-scrollbar { width: 4px; }
           .sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
-          .sidebar-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 4px; }
+          .sidebar-scroll::-webkit-scrollbar-thumb { background: rgba(255, 237, 213, 0.1); border-radius: 4px; }
           @keyframes spin-slow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
           .animate-spin-slow { animation: spin-slow 12s linear infinite; }
           .submenu-transition { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+          @keyframes sidebar-open {
+            from { opacity: 0; transform: translateX(-8px); }
+            to { opacity: 1; transform: translateX(0); }
+          }
+          .sidebar-open { animation: sidebar-open 220ms cubic-bezier(0.4, 0, 0.2, 1) both; }
         `}
       </style>
 
@@ -337,14 +342,14 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
 
       <aside
         className={`
-          ${collapsed ? 'w-20' : 'w-72'} 
-          bg-[#001529] text-[#a6adb4] h-screen transition-all duration-300 ease-in-out fixed left-0 top-0 z-[110] flex flex-col shadow-2xl overflow-hidden
+          ${collapsed ? 'w-20' : 'w-72'}
+          bg-black text-stone-300 h-screen transition-[width,transform] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] fixed left-0 top-0 z-[110] flex flex-col shadow-2xl overflow-hidden
           ${mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
         `}
       >
-        <div className="h-16 flex items-center justify-between px-4 border-b border-white/5 shrink-0 overflow-hidden">
+        <div className="h-16 flex items-center justify-between px-4 border-b border-orange-100/5 shrink-0 overflow-hidden">
           {!collapsed && (
-            <div className="flex items-center justify-center transition-opacity duration-300 w-full">
+            <div className="flex items-center justify-center transition-opacity duration-300 w-full animate-in fade-in zoom-in-95 duration-200">
               <img src="/Enblanco.png" alt="Logo" className="h-12 object-contain" />
             </div>
           )}
@@ -352,19 +357,18 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
           <div className={`relative hidden lg:block ${collapsed ? 'mx-auto' : ''}`}>
             <button
               onClick={onToggleCollapse}
-              className="p-2.5 bg-white/10 hover:bg-white/20 rounded-lg transition-all duration-300 text-white/70 hover:text-white group border border-white/20 hover:border-white/30 shadow-lg"
+              className="p-1.5 rounded-md transition-colors text-stone-500 hover:text-orange-100 hover:bg-orange-400/5"
             >
-              {collapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
+              {collapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
             </button>
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto sidebar-scroll py-2 flex flex-col">
+        <div className={`flex-1 overflow-y-auto sidebar-scroll py-2 flex flex-col ${collapsed ? '' : 'sidebar-open'}`}>
           {sections.map(section => {
             const filteredItems = section.items.filter(item => {
-              if (!hasPermission(item.permissionId ?? item.id)) return false;
-              if (item.submenu) return item.submenu.some(sub => hasPermission(sub.permissionId ?? sub.id));
-              return true;
+              if (hasPermission(item.permissionId ?? item.id)) return true;
+              return item.hasSubmenu && getVisibleSubmenu(item).length > 0;
             });
 
             if (filteredItems.length === 0) return null;
@@ -375,66 +379,72 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
 
             return (
               <div key={section.title} className="mb-1 last:mb-0 px-2">
-                {!collapsed && (
+                {collapsed ? (
+                  <div
+                    className="flex items-center justify-center py-2 animate-in fade-in zoom-in-90 duration-150"
+                    title={section.title}
+                  >
+                    <SectionIcon size={16} className={sectionHasActive ? 'text-orange-400' : 'text-stone-600'} />
+                  </div>
+                ) : (
                   <button
                     type="button"
                     onClick={() => toggleSection(section.title)}
                     aria-expanded={!isClosed}
-                    className="group/section flex w-full items-center gap-2 rounded-lg px-2 py-2.5 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-500/60"
+                    className="group/section flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-orange-500/50"
                   >
                     <span
-                      className={`h-px flex-1 transition-colors duration-200 ${isClosed ? 'bg-gradient-to-r from-transparent to-white/10' : 'bg-gradient-to-r from-transparent to-white/20'}`}
-                    />
-                    <SectionIcon
-                      size={12}
-                      className={`shrink-0 transition-colors duration-200 ${isClosed && sectionHasActive ? 'text-slate-400' : 'text-slate-600 group-hover/section:text-slate-400'}`}
+                      className={`h-px flex-1 transition-colors duration-150 ${isClosed ? 'bg-stone-800' : 'bg-stone-700 group-hover/section:bg-orange-200/20'}`}
                     />
                     <span
-                      className={`whitespace-nowrap text-[10px] font-medium uppercase tracking-[0.18em] transition-colors duration-200 ${isClosed && sectionHasActive ? 'text-slate-300' : 'text-slate-500 group-hover/section:text-slate-300'}`}
+                      className={`whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.18em] transition-colors duration-150 ${isClosed && sectionHasActive ? 'text-orange-100' : 'text-stone-300 group-hover/section:text-orange-100'}`}
                     >
                       {section.title}
                     </span>
                     {isClosed && sectionHasActive && (
-                      <span className="h-1 w-1 shrink-0 rounded-full bg-blue-400" />
+                      <span className="h-1 w-1 shrink-0 rounded-full bg-orange-400" />
                     )}
                     <ChevronDown
-                      size={11}
-                      className={`shrink-0 text-slate-600 transition-all duration-200 group-hover/section:text-slate-400 ${isClosed ? '-rotate-90' : ''}`}
+                      size={10}
+                      className={`shrink-0 text-stone-600 transition-transform duration-150 group-hover/section:text-orange-200/60 ${isClosed ? '-rotate-90' : ''}`}
                     />
                     <span
-                      className={`h-px flex-1 transition-colors duration-200 ${isClosed ? 'bg-gradient-to-l from-transparent to-white/10' : 'bg-gradient-to-l from-transparent to-white/20'}`}
+                      className={`h-px flex-1 transition-colors duration-150 ${isClosed ? 'bg-stone-800' : 'bg-stone-700 group-hover/section:bg-orange-200/20'}`}
                     />
                   </button>
                 )}
                 {(!isClosed || collapsed) && (
-                  <div className="space-y-1">
+                  <div className="space-y-0">
                     {filteredItems.map(item => {
                       const Icon = item.icon;
+                      const submenu = getVisibleSubmenu(item);
 
                       if (item.external) {
                         return (
-                          <div key={item.id} className="relative mb-0.5 last:mb-0">
+                          <div key={item.id} className="relative">
                             <a
                               href={item.path}
                               target="_blank"
                               rel="noopener noreferrer"
+                              title={collapsed ? item.label : undefined}
+                              aria-label={collapsed ? item.label : undefined}
                               onClick={() => { if (window.innerWidth < 1024) onCloseMobile?.(); }}
                               className={`
-                              relative flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 group/link
-                              text-slate-300 hover:text-white hover:bg-white/10
-                              ${collapsed ? 'justify-center px-0 h-12' : ''}
+                              relative flex items-center gap-2.5 px-3 py-2 rounded-md transition-colors duration-150 group/link
+                              text-stone-400 hover:text-orange-50 hover:bg-orange-400/5
+                              ${collapsed ? 'justify-center px-0 h-11' : ''}
                             `}
                             >
                               <Icon
-                                size={collapsed ? 24 : 20}
-                                className="shrink-0 transition-transform duration-200 text-slate-400 group-hover/link:text-white group-hover/link:scale-110"
+                                size={collapsed ? 22 : 18}
+                                className="shrink-0 text-stone-500 transition-colors duration-150 group-hover/link:text-orange-300"
                               />
                               {!collapsed && (
                                 <>
-                                  <span className="text-[16px] font-medium tracking-wide flex-1 truncate">
+                                  <span className="text-[14px] font-normal flex-1 truncate">
                                     {item.label}
                                   </span>
-                                  <ExternalLink size={14} className="opacity-30 group-hover/link:opacity-100" />
+                                  <ExternalLink size={12} className="opacity-40 group-hover/link:opacity-80" />
                                 </>
                               )}
                             </a>
@@ -446,42 +456,51 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
                       const isSubmenuOpen = openSubmenus.has(item.id);
 
                       return (
-                        <div key={item.id} className="relative mb-0.5 last:mb-0">
+                        <div key={item.id} className="relative">
                           <NavLink
                             to={item.path}
+                            title={collapsed ? item.label : undefined}
+                            aria-label={collapsed ? item.label : undefined}
                             onMouseEnter={(e) => handleMouseEnter(item.id, e)}
                             onMouseLeave={handleMouseLeave}
                             onClick={(e) => {
-                              if (item.hasSubmenu && (!collapsed || window.innerWidth < 1024)) {
-                                toggleSubmenu(item.id, e);
+                              if (item.hasSubmenu) {
+                                if (collapsed) {
+                                  e.preventDefault();
+                                  const rect = e.currentTarget.getBoundingClientRect();
+                                  setMenuTop(rect.top);
+                                  setHoveredItem(item.id);
+                                } else {
+                                  toggleSubmenu(item.id, e);
+                                }
                               } else {
                                 if (window.innerWidth < 1024) onCloseMobile?.();
                                 setHoveredItem(null);
                               }
                             }}
                             className={({ isActive }) => `
-                            relative flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 group/link
+                            relative flex items-center gap-2.5 px-3 py-2 rounded-md transition-colors duration-150 group/link
                             ${isActive
-                                ? 'bg-blue-600/20 text-white font-medium border border-blue-500/30 shadow-[0_0_15px_rgba(59,130,246,0.2)]'
-                                : 'text-slate-300 hover:text-white hover:bg-white/10'}
-                            ${collapsed ? 'justify-center px-0 h-12' : ''}
+                                ? 'bg-gradient-to-r from-orange-500/20 via-orange-500/10 to-transparent text-orange-50 font-medium'
+                                : 'text-stone-400 hover:text-orange-50 hover:bg-orange-400/5'}
+                            ${collapsed ? 'justify-center px-0 h-11' : ''}
                           `}
                           >
                             {/* Icon */}
                             <Icon
-                              size={collapsed ? 24 : 20}
-                              className={`shrink-0 transition-transform duration-200 ${isActive ? 'text-blue-400' : 'text-slate-400 group-hover/link:text-white group-hover/link:scale-110'}`}
+                              size={collapsed ? 22 : 18}
+                              className={`shrink-0 transition-colors duration-150 ${isActive ? 'text-amber-300' : 'text-stone-500 group-hover/link:text-amber-300'}`}
                             />
 
                             {!collapsed && (
                               <>
-                                <span className="text-[16px] font-medium tracking-wide flex-1 truncate">
+                                <span className="text-[14px] font-normal flex-1 truncate">
                                   {item.label}
                                 </span>
                                 {item.hasSubmenu && (
                                   <ChevronRight
-                                    size={16}
-                                    className={`transition-transform duration-200 opacity-30 group-hover/link:opacity-100 ${isSubmenuOpen ? 'rotate-90' : ''}`}
+                                    size={14}
+                                    className={`transition-transform duration-150 opacity-40 group-hover/link:opacity-80 ${isSubmenuOpen ? 'rotate-90' : ''}`}
                                   />
                                 )}
                               </>
@@ -489,7 +508,7 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
 
                             {/* Minimal Active Indicator */}
                             {isActive && !collapsed && (
-                              <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1.5 h-6 bg-blue-500 rounded-r-full shadow-[0_0_12px_rgba(59,130,246,0.6)]" />
+                              <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 bg-amber-400 rounded-r-full" />
                             )}
                           </NavLink>
 
@@ -502,104 +521,97 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
                                 setHoveredItem(item.id);
                               }}
                               onMouseLeave={handleMouseLeave}
-                              className="fixed left-[72px] w-64 bg-[#001529] border border-white/10 rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.5)] z-[999] py-3 animate-in fade-in slide-in-from-left-4 duration-200 backdrop-blur-xl"
+                              className="fixed left-[72px] w-60 bg-black border border-stone-200/10 rounded-lg shadow-xl z-[999] py-2 animate-in fade-in slide-in-from-left-2 duration-150 backdrop-blur-sm"
                               style={{ top: adjustedTop }}
                             >
-                              <div className="px-3 py-2 border-b border-white/5 mb-2">
-                                <span className="text-[12px] font-medium text-blue-400 tracking-widest">{item.label}</span>
+                              <div className="px-3 py-1.5 border-b border-orange-100/5 mb-1">
+                                <span className="text-[10px] font-medium text-orange-100/50 uppercase tracking-[0.16em]">{item.label}</span>
                               </div>
                               <div className="px-2 space-y-1">
-                                {item.id === 'checklist' ? (
-                                  checklistItems.map(sub => (
-                                    <div key={sub.id} className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-white/5">
-                                      <NavLink
-                                        to={sub.path}
-                                        className={({ isActive }) => `
-                                        flex items-center gap-3 text-[15px] font-medium transition-all
-                                        ${isActive ? 'bg-blue-600/20 text-white' : 'text-slate-400 hover:text-white'}
-                                      `}
-                                      >
-                                        <div className={`w-1 h-1 rounded-full ${sub.path === location.pathname ? 'bg-blue-400' : 'bg-slate-600'}`} />
-                                        {sub.label}
-                                      </NavLink>
-                                      {!sub.noDelete && (
-                                        <button
-                                          onClick={(e) => { e.stopPropagation(); e.preventDefault(); handleDeleteChecklistItem(sub.id); }}
-                                          className="p-1 hover:text-red-400"
-                                          aria-label={`Eliminar ${sub.label}`}
-                                        >
-                                          <Trash2 size={14} />
-                                        </button>
-                                      )}
-                                    </div>
-                                  ))
-                                ) : (
-                                  item.submenu?.map(sub => (
-                                    sub.external ? (
+                                {submenu.map(sub => (
+                                  <div key={sub.id} className={`flex items-center rounded-md hover:bg-orange-400/5 ${item.id === 'checklist' && !sub.noDelete ? 'justify-between' : ''}`}>
+                                    {sub.external ? (
                                       <a
-                                        key={sub.id}
                                         href={sub.path}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="flex items-center gap-3 px-3 py-2 rounded-lg text-[15px] font-medium text-slate-400 hover:text-white hover:bg-white/5 transition-all"
+                                        className="flex flex-1 items-center gap-2.5 px-3 py-1.5 text-[13px] font-normal text-stone-400 hover:text-orange-50 transition-colors"
                                       >
-                                        <div className="w-1 h-1 rounded-full bg-slate-600" />
+                                        <div className="w-1 h-1 rounded-full bg-stone-600" />
                                         {sub.label}
                                         <ExternalLink size={12} className="ml-auto opacity-40" />
                                       </a>
                                     ) : (
                                       <NavLink
-                                        key={sub.id}
                                         to={sub.path}
                                         className={({ isActive }) => `
-                                      flex items-center gap-3 px-3 py-2 rounded-lg text-[15px] font-medium transition-all
-                                      ${isActive ? 'bg-blue-600/20 text-white' : 'text-slate-400 hover:text-white hover:bg-white/5'}
-                                    `}
+                                          flex flex-1 items-center gap-2.5 px-3 py-1.5 text-[13px] font-normal transition-colors
+                                          ${isActive ? 'bg-orange-500/15 text-orange-50' : 'text-stone-400 hover:text-orange-50'}
+                                        `}
                                       >
-                                        <div className={`w-1 h-1 rounded-full ${sub.path === location.pathname ? 'bg-blue-400' : 'bg-slate-600'}`} />
+                                        <div className={`w-1 h-1 rounded-full ${sub.path === location.pathname ? 'bg-orange-400' : 'bg-stone-600'}`} />
                                         {sub.label}
                                       </NavLink>
-                                    )
-                                  ))
-                                )}
+                                    )}
+                                    {item.id === 'checklist' && !sub.noDelete && (
+                                      <button
+                                        onClick={(e) => { e.stopPropagation(); e.preventDefault(); handleDeleteChecklistItem(sub.id); }}
+                                        className="p-1 hover:text-red-400"
+                                        aria-label={`Eliminar ${sub.label}`}
+                                      >
+                                        <Trash2 size={12} />
+                                      </button>
+                                    )}
+                                  </div>
+                                ))}
                               </div>
                             </div>
                           )}
 
                           {/* ACCORDION (Expanded Mode) - Con Efecto Flotante */}
                           {item.hasSubmenu && !collapsed && (
-                            <div className={`overflow-hidden transition-all duration-300 ease-in-out ${isSubmenuOpen ? 'max-h-[500px] mt-1 mb-2 opacity-100' : 'max-h-0 opacity-0'}`}>
-                              <div className="bg-black/20 rounded-xl py-1 border border-white/5 shadow-inner backdrop-blur-sm">
-                                {item.submenu?.map(sub => (
-                                  sub.external ? (
-                                    <a
-                                      key={sub.id}
-                                      href={sub.path}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      onClick={() => window.innerWidth < 1024 && onCloseMobile?.()}
-                                      className="relative flex items-center gap-3 px-3 py-2 text-[15px] font-medium tracking-wide rounded-lg transition-all mb-0.5 last:mb-0 text-slate-400 hover:text-white hover:bg-white/10"
-                                    >
-                                      <div className="w-1.5 h-1.5 rounded-full bg-slate-600" />
-                                      {sub.label}
-                                      <ExternalLink size={12} className="ml-auto opacity-40" />
-                                    </a>
-                                  ) : (
-                                    <NavLink
-                                      key={sub.id}
-                                      to={sub.path}
-                                      onClick={() => window.innerWidth < 1024 && onCloseMobile?.()}
-                                      className={({ isActive }) => `
-                                                relative flex items-center gap-3 px-3 py-2 text-[15px] font-medium tracking-wide rounded-lg transition-all mb-0.5 last:mb-0
-                                                ${isActive
-                                        ? 'text-white bg-blue-600/30 shadow-[0_4px_12px_rgba(0,0,0,0.3)] border border-white/10'
-                                        : 'text-slate-400 hover:text-white hover:bg-white/10'}
-                                            `}
-                                    >
-                                      <div className={`w-1.5 h-1.5 rounded-full transition-all ${isActive ? 'bg-blue-400 scale-125 shadow-[0_0_8px_rgba(96,165,250,0.8)]' : 'bg-slate-600'}`} />
-                                      {sub.label}
-                                    </NavLink>
-                                  )
+                            <div className={`overflow-hidden transition-[max-height,opacity] duration-200 ease-in-out ${isSubmenuOpen ? 'max-h-[500px] mt-0.5 mb-1 opacity-100' : 'max-h-0 opacity-0'}`}>
+                              <div className="bg-white/[0.02] rounded-lg py-1 border border-stone-200/5">
+                                {submenu.map(sub => (
+                                  <div key={sub.id} className={`flex items-center rounded-md hover:bg-orange-400/5 ${item.id === 'checklist' && !sub.noDelete ? 'justify-between' : ''}`}>
+                                    {sub.external ? (
+                                      <a
+                                        href={sub.path}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        onClick={() => window.innerWidth < 1024 && onCloseMobile?.()}
+                                        className="relative flex flex-1 items-center gap-2.5 px-3 py-1.5 text-[13px] font-normal rounded-md transition-colors text-stone-400 hover:text-orange-50"
+                                      >
+                                        <div className="w-1 h-1 rounded-full bg-stone-600" />
+                                        {sub.label}
+                                        <ExternalLink size={12} className="ml-auto opacity-40" />
+                                      </a>
+                                    ) : (
+                                      <NavLink
+                                        to={sub.path}
+                                        onClick={() => window.innerWidth < 1024 && onCloseMobile?.()}
+                                        className={({ isActive }) => `
+                                          relative flex flex-1 items-center gap-2.5 px-3 py-1.5 text-[13px] font-normal rounded-md transition-colors
+                                          ${isActive
+                                            ? 'text-orange-50 bg-orange-500/15 font-medium'
+                                            : 'text-stone-400 hover:text-orange-50'}
+                                        `}
+                                      >
+                                        <div className={`w-1 h-1 rounded-full transition-colors ${isActive ? 'bg-orange-400' : 'bg-stone-600'}`} />
+                                        {sub.label}
+                                      </NavLink>
+                                    )}
+                                    {item.id === 'checklist' && !sub.noDelete && (
+                                      <button
+                                        type="button"
+                                        onClick={(e) => { e.stopPropagation(); handleDeleteChecklistItem(sub.id); }}
+                                        className="p-1 text-stone-600 hover:text-red-400"
+                                        aria-label={`Eliminar ${sub.label}`}
+                                      >
+                                        <Trash2 size={12} />
+                                      </button>
+                                    )}
+                                  </div>
                                 ))}
                               </div>
                             </div>
@@ -612,12 +624,6 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
               </div>
             );
           })}
-        </div>
-
-        <div className="p-4 bg-black/30 border-t border-white/5 shrink-0 flex flex-col gap-4">
-          <button onClick={logout} className={`w-full flex items-center justify-center gap-2 py-2 text-[10px] font-medium text-rose-400 hover:bg-rose-500/10 rounded-xl transition-all tracking-[2px] ${collapsed ? 'px-0' : 'px-4'}`}>
-            <LogOut size={16} /> {!collapsed && 'SALIR'}
-          </button>
         </div>
       </aside>
     </>

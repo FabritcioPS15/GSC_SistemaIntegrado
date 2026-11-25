@@ -587,7 +587,7 @@ export default function Inventory({ categoryFilter, subcategoryFilter }: Invento
                       </div>
 
                       {asset.codigo_unico && (
-                        <span className="text-[9px] font-semibold text-slate-400 font-mono">
+                        <span className="text-[9px] font-semibold text-slate-400 tabular-nums">
                           CÓD: {asset.codigo_unico}
                         </span>
                       )}
@@ -799,7 +799,7 @@ export default function Inventory({ categoryFilter, subcategoryFilter }: Invento
                               }}
                             />
                           )}
-                          <span className="text-[10px] font-semibold text-[#002855] font-mono">
+                          <span className="text-[10px] font-semibold text-[#002855] tabular-nums">
                             CÓD: {asset.codigo_unico || 'N/A'}
                           </span>
                         </div>

@@ -221,7 +221,7 @@ export function StandardModalBanner({
       {rightLabel && rightValue && (
         <div className="text-right shrink-0">
           <p className="text-[10px] font-normal text-slate-400 uppercase tracking-widest mb-1">{rightLabel}</p>
-          <p className="text-lg font-normal text-blue-700 font-mono">{rightValue}</p>
+          <p className="text-lg font-normal text-blue-700 tabular-nums">{rightValue}</p>
         </div>
       )}
     </div>

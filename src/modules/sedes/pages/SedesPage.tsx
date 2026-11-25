@@ -490,11 +490,11 @@ export default function Sedes() {
                       <div className="space-y-2">
                         <div className="p-2 rounded-none border bg-slate-50 border-slate-100">
                           <label className="text-[10px] font-black text-slate-400 tracking-wider block mb-0.5 ml-1">Dirección</label>
-                          <p className="text-[11px] font-mono font-black text-slate-600 truncate">{loc.address || '—'}</p>
+                          <p className="text-[11px] tabular-nums font-black text-slate-600 truncate">{loc.address || '—'}</p>
                         </div>
                         <div className={`p-2 rounded-none border transition-all ${camCount > 0 ? 'bg-emerald-50/20 border-emerald-100/50' : 'bg-slate-50 border-slate-100'}`}>
                           <label className="text-[10px] font-black text-slate-400 tracking-wider block mb-0.5 ml-1">Cámaras</label>
-                          <p className={`text-[11px] font-mono font-black ${camCount > 0 ? 'text-emerald-700' : 'text-slate-400'}`}>{camCount}</p>
+                          <p className={`text-[11px] tabular-nums font-black ${camCount > 0 ? 'text-emerald-700' : 'text-slate-400'}`}>{camCount}</p>
                         </div>
                       </div>
                     </div>
@@ -567,11 +567,11 @@ export default function Sedes() {
                             <div className="grid grid-cols-2 gap-3">
                               <div className="p-3 rounded-xl border bg-slate-50 border-slate-100">
                                 <label className="text-[10px] font-black text-slate-400 tracking-wider block mb-1">Dirección</label>
-                                <span className="text-[11px] font-mono font-black text-[#002855]">{loc.address || '—'}</span>
+                                <span className="text-[11px] tabular-nums font-black text-[#002855]">{loc.address || '—'}</span>
                               </div>
                               <div className={`p-3 rounded-xl border ${camCount > 0 ? 'bg-emerald-50/30 border-emerald-100/50' : 'bg-slate-50 border-slate-100'}`}>
                                 <label className="text-[10px] font-black text-slate-400 tracking-wider block mb-1">Cámaras</label>
-                                <span className={`text-[11px] font-mono font-black ${camCount > 0 ? 'text-emerald-700' : 'text-slate-300'}`}>{camCount}</span>
+                                <span className={`text-[11px] tabular-nums font-black ${camCount > 0 ? 'text-emerald-700' : 'text-slate-300'}`}>{camCount}</span>
                               </div>
                             </div>
                             <div className="flex gap-1.5 border-t border-slate-100 pt-3">

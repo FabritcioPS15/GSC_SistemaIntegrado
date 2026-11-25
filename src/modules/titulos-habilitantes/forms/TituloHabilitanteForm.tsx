@@ -404,7 +404,7 @@ export default function TituloHabilitanteForm({
                           '& .MuiInputBase-input': {
                             padding: '10.5px 14px',
                             fontSize: '13px',
-                            fontWeight: 600,
+                            fontWeight: 500,
                             color: '#334155'
                           }
                         }
@@ -442,7 +442,7 @@ export default function TituloHabilitanteForm({
                           '& .MuiInputBase-input': {
                             padding: '10.5px 14px',
                             fontSize: '13px',
-                            fontWeight: 600,
+                            fontWeight: 500,
                             color: formData.vigencia_documento === 'indeterminado' ? '#94a3b8' : '#334155'
                           }
                         }

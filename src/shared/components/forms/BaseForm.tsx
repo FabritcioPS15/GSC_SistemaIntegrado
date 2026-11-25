@@ -1,10 +1,14 @@
 
 
-import { ReactNode, Children, isValidElement, useRef, useState, useEffect, useMemo } from 'react';
+import { ReactNode, Children, isValidElement, useRef, useState, useEffect, useMemo, createContext, useContext } from 'react';
 import { X, AlertCircle, ChevronDown } from 'lucide-react';
 import ModalOverlay from '../ui/ModalOverlay';
 import Loader from '../ui/Loader';
 import { DetailModalHeader, DetailModalBody } from '../ui/DetailModal';
+
+type FormAccent = 'blue' | 'orange';
+
+const FormAccentContext = createContext<FormAccent>('blue');
 
 type BaseFormProps = {
   title: string;
@@ -16,6 +20,8 @@ type BaseFormProps = {
   error?: string;
   maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl' | '6xl' | '7xl';
   icon?: ReactNode;
+  accent?: FormAccent;
+  submitLabel?: string;
   showChangesWarning?: boolean;
   headerActions?: ReactNode;
 };
@@ -30,9 +36,12 @@ export default function BaseForm({
   error,
   maxWidth = '6xl',
   icon,
+  accent = 'blue',
+  submitLabel = 'Guardar Cambios',
   showChangesWarning = false,
   headerActions,
 }: BaseFormProps) {
+  const isOrange = accent === 'orange';
   const maxWidthClass = {
     sm: 'max-w-full sm:max-w-sm',
     md: 'max-w-full sm:max-w-md',
@@ -48,13 +57,14 @@ export default function BaseForm({
   }[maxWidth];
 
   return (
-    <ModalOverlay className="bg-slate-900/40 backdrop-blur-sm">
-      <div
-        className={`bg-white w-full sm:max-h-[90vh] ${maxWidthClass} rounded-none shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-300 border border-slate-200`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <DetailModalHeader>
-          <div className="absolute top-0 left-0 w-1 h-full bg-blue-500" />
+    <ModalOverlay className={isOrange ? 'bg-black/50 backdrop-blur-sm' : 'bg-slate-900/40 backdrop-blur-sm'}>
+      <FormAccentContext.Provider value={accent}>
+        <div
+          className={`bg-white w-full sm:max-h-[90vh] ${maxWidthClass} rounded-none shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-300 border border-slate-200`}
+          onClick={(e) => e.stopPropagation()}
+        >
+        <DetailModalHeader className={isOrange ? 'bg-black' : undefined}>
+          <div className={`absolute top-0 left-0 w-1 h-full ${isOrange ? 'bg-[#ff8c00]' : 'bg-blue-500'}`} />
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 pr-1">
             {icon && (
               <div className="w-9 h-9 sm:w-11 sm:h-11 shrink-0 bg-white/10 border border-white/20 flex items-center justify-center text-white">
@@ -64,7 +74,7 @@ export default function BaseForm({
             <div className="min-w-0 flex-1">
               <h2 className="text-xs sm:text-base md:text-[18px] font-normal text-white tracking-tight leading-snug line-clamp-2 sm:line-clamp-1">{title}</h2>
               {subtitle && (
-                <p className="text-[9px] sm:text-[10px] font-normal text-blue-200 tracking-wide mt-1 flex items-start sm:items-center gap-1.5">
+                <p className={`text-[9px] sm:text-[10px] font-normal tracking-wide mt-1 flex items-start sm:items-center gap-1.5 ${isOrange ? 'text-neutral-400' : 'text-blue-200'}`}>
                   <span className="line-clamp-2 sm:truncate">{subtitle}</span>
                 </p>
               )}
@@ -87,8 +97,8 @@ export default function BaseForm({
         <form onSubmit={onSubmit} className="flex-1 overflow-y-auto flex flex-col min-h-0">
           <DetailModalBody>
             {error && (
-              <div className="bg-rose-50 border border-rose-100 p-4 flex items-center gap-3 text-rose-800">
-                <AlertCircle size={20} />
+              <div className={`border p-4 flex items-center gap-3 ${isOrange ? 'bg-[#ff8c00]/[0.06] border-[#ff8c00]/30 text-black' : 'bg-rose-50 border-rose-100 text-rose-800'}`}>
+                <AlertCircle size={20} className={isOrange ? 'shrink-0 text-[#ff8c00]' : undefined} />
                 <p className="text-[11px] font-normal tracking-wide">{error}</p>
               </div>
             )}
@@ -114,15 +124,16 @@ export default function BaseForm({
               <button
                 type="submit"
                 disabled={loading}
-                className="px-6 py-3 sm:py-2.5 min-h-[44px] text-[10px] font-normal uppercase tracking-wide text-white bg-blue-600 hover:bg-blue-700 transition-all disabled:opacity-50 flex items-center gap-2 shadow-lg"
+                className={`px-6 py-3 sm:py-2.5 min-h-[44px] text-[10px] font-normal uppercase tracking-wide transition-all disabled:opacity-50 flex items-center gap-2 shadow-lg ${isOrange ? 'text-black bg-[#ff8c00] hover:bg-[#e67e00]' : 'text-white bg-blue-600 hover:bg-blue-700'}`}
               >
                 {loading && <Loader size={14} />}
-                {loading ? 'Procesando...' : 'Guardar Cambios'}
+                {loading ? 'Procesando...' : submitLabel}
               </button>
             </div>
           </div>
         </form>
-      </div>
+        </div>
+      </FormAccentContext.Provider>
     </ModalOverlay>
   );
 }
@@ -162,7 +173,7 @@ export function FormSection({
 }: {
   title: string;
   children: ReactNode;
-  color?: 'blue' | 'emerald' | 'amber' | 'rose' | 'purple' | 'indigo';
+  color?: 'blue' | 'emerald' | 'amber' | 'rose' | 'purple' | 'indigo' | 'orange';
   className?: string;
   titleRight?: ReactNode;
   icon?: ReactNode;
@@ -177,6 +188,7 @@ export function FormSection({
     rose: 'bg-rose-500',
     purple: 'bg-purple-500',
     indigo: 'bg-indigo-500',
+    orange: 'bg-[#ff8c00]',
   };
 
   return (
@@ -185,7 +197,7 @@ export function FormSection({
         <div className="flex items-center gap-3">
           <div className={`w-1 h-5 ${colorClasses[color]}`}></div>
           {icon && <span className="text-slate-400">{icon}</span>}
-          <h3 className="text-[11px] font-normal text-blue-900 tracking-wide uppercase">{title}</h3>
+          <h3 className={`text-[11px] font-normal tracking-wide uppercase ${color === 'orange' ? 'text-neutral-900' : 'text-blue-900'}`}>{title}</h3>
         </div>
         {titleRight && (
           <div className="flex items-center">
@@ -245,7 +257,8 @@ export function FormInput({
   error,
   ...props
 }: React.InputHTMLAttributes<HTMLInputElement> & { error?: string }) {
-  const baseClasses = 'w-full px-3 py-2 h-10 bg-white border border-slate-300 rounded-md shadow-sm hover:border-slate-400 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 focus:bg-white outline-none transition-all text-[11px] font-normal text-[#002855] tracking-normal placeholder:text-slate-300';
+  const isOrange = useContext(FormAccentContext) === 'orange';
+  const baseClasses = `w-full px-3 py-2 h-10 bg-white border border-slate-300 rounded-md shadow-sm hover:border-slate-400 focus:ring-2 focus:bg-white outline-none transition-all text-[11px] font-normal tracking-normal placeholder:text-slate-300 ${isOrange ? 'text-black focus:ring-[#ff8c00]/20 focus:border-[#ff8c00]' : 'text-[#002855] focus:ring-blue-500/20 focus:border-blue-600'}`;
   const errorClasses = error ? 'border-red-300 focus:ring-red-500/20 focus:border-red-500' : '';
   return (
     <input
@@ -266,8 +279,11 @@ export function FormSelect({
   defaultValue,
   ...props
 }: React.SelectHTMLAttributes<HTMLSelectElement> & { error?: string }) {
+  const isOrange = useContext(FormAccentContext) === 'orange';
   const [isOpen, setIsOpen] = useState(false);
+  const [dropUp, setDropUp] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   const options = useMemo(() => {
     return Children.toArray(children)
@@ -309,32 +325,40 @@ export function FormSelect({
     }
   };
 
-  const baseClasses = 'w-full px-3 py-2 h-10 bg-white border border-slate-300 rounded-md shadow-sm hover:border-slate-400 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-none transition-all text-[11px] font-normal text-[#002855] tracking-normal cursor-pointer flex items-center justify-between text-left disabled:opacity-50 disabled:cursor-not-allowed';
+  const baseClasses = `w-full px-3 py-2 h-10 bg-white border border-slate-300 rounded-md shadow-sm hover:border-slate-400 focus:ring-2 outline-none transition-all text-[11px] font-normal tracking-normal cursor-pointer flex items-center justify-between text-left disabled:opacity-50 disabled:cursor-not-allowed ${isOrange ? 'text-black focus:ring-[#ff8c00]/20 focus:border-[#ff8c00]' : 'text-[#002855] focus:ring-blue-500/20 focus:border-blue-600'}`;
   const errorClasses = error ? 'border-red-300 focus:ring-red-500/20 focus:border-red-500' : '';
 
   return (
     <div className="relative" ref={containerRef}>
       <button
+        ref={triggerRef}
         type="button"
-        onClick={() => !props.disabled && setIsOpen(o => !o)}
+        onClick={() => {
+          if (!props.disabled && !isOpen && triggerRef.current) {
+            const rect = triggerRef.current.getBoundingClientRect();
+            const spaceBelow = window.innerHeight - rect.bottom;
+            setDropUp(spaceBelow < 300 && rect.top > spaceBelow);
+          }
+          if (!props.disabled) setIsOpen(o => !o);
+        }}
         {...props}
-        className={`${baseClasses} ${errorClasses} ${isOpen ? 'border-blue-600 ring-2 ring-blue-500/20' : ''} ${className}`}
+        className={`${baseClasses} ${errorClasses} ${isOpen ? (isOrange ? 'border-[#ff8c00] ring-2 ring-[#ff8c00]/20' : 'border-blue-600 ring-2 ring-blue-500/20') : ''} ${className}`}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
       >
-        <span className={`truncate ${hasValue ? 'text-[#002855]' : 'text-slate-400'}`}>
+        <span className={`truncate ${hasValue ? (isOrange ? 'text-black' : 'text-[#002855]') : 'text-slate-400'}`}>
           {displayValue}
         </span>
-        <div className={`h-6 w-6 flex items-center justify-center rounded-md shrink-0 transition-colors ${isOpen ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
+        <div className={`h-6 w-6 flex items-center justify-center rounded-md shrink-0 transition-colors ${isOpen ? (isOrange ? 'bg-[#ff8c00] text-black' : 'bg-blue-600 text-white') : 'bg-slate-100 text-slate-600'}`}>
           <ChevronDown size={14} className={`transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
         </div>
       </button>
 
       {isOpen && (
-        <div className="absolute z-[100] mt-2 w-full bg-white border border-slate-200 rounded-md shadow-2xl overflow-hidden animate-fadeIn origin-top">
+        <div className={`absolute z-[100] w-full bg-white border border-slate-200 rounded-md shadow-2xl overflow-hidden animate-fadeIn origin-top ${dropUp ? 'bottom-full mb-2' : 'top-full mt-2'}`}>
           <div className="max-h-[260px] overflow-y-auto py-1.5 custom-scrollbar">
             {options.length === 0 && (
-              <p className="px-4 py-6 text-center text-[10px] font-semibold text-slate-400 uppercase tracking-wide">Sin opciones</p>
+              <p className={`px-4 py-6 text-center text-[10px] text-slate-400 ${isOrange ? 'font-normal normal-case tracking-normal' : 'font-semibold uppercase tracking-wide'}`}>Sin opciones</p>
             )}
             {options.map((option, index) => {
               const isSelected = option.value === String(currentValue);
@@ -346,14 +370,14 @@ export function FormSelect({
                   disabled={option.disabled}
                   onClick={() => handleSelect(option.value)}
                   className={`
-                    w-full px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wide truncate transition-colors
+                    w-full px-4 py-2.5 text-left text-[11px] ${isOrange ? 'font-normal normal-case tracking-normal' : 'font-semibold uppercase tracking-wide'} truncate transition-colors
                     ${option.disabled
                       ? 'text-slate-300 cursor-not-allowed'
                       : isSelected
-                        ? 'bg-blue-600 text-white'
+                        ? (isOrange ? 'bg-[#ff8c00] text-black' : 'bg-blue-600 text-white')
                         : isPlaceholder
-                          ? 'text-slate-400 hover:bg-blue-50'
-                          : 'text-slate-700 hover:bg-blue-50 hover:text-blue-700'}
+                          ? (isOrange ? 'text-slate-400 hover:bg-[#fff3e0]' : 'text-slate-400 hover:bg-blue-50')
+                          : (isOrange ? 'text-slate-700 hover:bg-[#fff3e0] hover:text-black' : 'text-slate-700 hover:bg-blue-50 hover:text-blue-700')}
                   `}
                 >
                   {option.label}
@@ -375,7 +399,8 @@ export function FormTextarea({
   rows = 3,
   ...props
 }: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { error?: string }) {
-  const baseClasses = 'w-full px-3 py-2 bg-white border border-slate-300 rounded-md shadow-sm hover:border-slate-400 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 focus:bg-white outline-none transition-all text-[11px] font-normal text-[#002855] tracking-normal placeholder:text-slate-300 resize-none';
+  const isOrange = useContext(FormAccentContext) === 'orange';
+  const baseClasses = `w-full px-3 py-2 bg-white border border-slate-300 rounded-md shadow-sm hover:border-slate-400 focus:ring-2 focus:bg-white outline-none transition-all text-[11px] font-normal tracking-normal placeholder:text-slate-300 resize-none ${isOrange ? 'text-black focus:ring-[#ff8c00]/20 focus:border-[#ff8c00]' : 'text-[#002855] focus:ring-blue-500/20 focus:border-blue-600'}`;
   const errorClasses = error ? 'border-red-300 focus:ring-red-500/20 focus:border-red-500' : '';
 
   return (

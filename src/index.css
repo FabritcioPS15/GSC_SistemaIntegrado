@@ -63,28 +63,29 @@
 }
 
 @layer base {
-  *, ::before, ::after {
-    font-family: 'Exo 2', system-ui, -apple-system, sans-serif;
-  }
-
   :root {
-    font-family: 'Exo 2', system-ui, -apple-system, sans-serif;
+    --font-sans: 'Exo 2', system-ui, -apple-system, sans-serif;
+    font-family: var(--font-sans);
   }
 
   body {
     margin: 0;
-    font-family: 'Exo 2', sans-serif;
+    font-family: inherit;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     background-color: #f8f9fc;
   }
 
   button, input, optgroup, select, textarea {
-    font-family: 'Exo 2', system-ui, -apple-system, sans-serif;
+    font-family: inherit;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Exo 2', sans-serif;
+    font-family: inherit;
+  }
+
+  b, strong {
+    font-weight: 500;
   }
 
   .page-fade-in {
@@ -240,9 +241,13 @@
 
   .reapop-notification__title {
     font-size: 14px !important;
-    font-weight: 700 !important;
+    font-weight: 500 !important;
     color: #1e293b !important;
     margin-bottom: 4px !important;
+  }
+
+  .swal2-title {
+    font-weight: 500 !important;
   }
 
   .reapop-notification__message {

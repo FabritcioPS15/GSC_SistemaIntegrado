@@ -694,6 +694,58 @@ export type SutranVisit = {
 
 
 
+export type SutranLetter = {
+
+  id: string;
+
+  letter_number: string;
+
+  issue_date: string;
+
+  subject: string;
+
+  recipient?: string | null;
+
+  content: string;
+
+  created_by?: string | null;
+
+  created_at: string;
+
+  updated_at: string;
+
+};
+
+
+
+export type SutranInspectionPresentation = {
+
+  id: string;
+
+  visit_id: string;
+
+  letter_id?: string | null;
+
+  presentation_date: string;
+
+  description: string;
+
+  notes?: string | null;
+
+  created_by?: string | null;
+
+  created_at: string;
+
+  updated_at: string;
+
+  visit?: Pick<SutranVisit, 'id' | 'visit_date' | 'location_name' | 'inspector_name'> | null;
+
+  letter?: Pick<SutranLetter, 'id' | 'letter_number' | 'subject'> | null;
+
+};
+
+
+
 export type BranchAudit = {
 
   id: string;

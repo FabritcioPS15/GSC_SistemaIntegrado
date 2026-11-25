@@ -91,7 +91,7 @@ export default function Painpoints() {
                                     <div className="flex justify-between items-start mb-6">
                                         <div className="flex flex-col">
                                             <span className="text-[14px] font-semibold text-slate-800 mb-1 w-fit">{pp.category}</span>
-                                            <span className="text-[8px] font-mono text-slate-300 font-semibold uppercase tracking-widest">REG: {pp.id}</span>
+                                            <span className="text-[8px] tabular-nums text-slate-300 font-semibold uppercase tracking-widest">REG: {pp.id}</span>
                                         </div>
                                         <div className="p-2 bg-slate-50 text-slate-400 group-hover:bg-amber-600 group-hover:text-white transition-all duration-500 shadow-inner">
                                             <AlertTriangle size={16} />
@@ -134,7 +134,7 @@ export default function Painpoints() {
                             <TableBody>
                                 {painpoints.map(pp => (
                                     <TableRow key={pp.id} className="cursor-pointer">
-                                        <TableCell><span className="text-[11px] font-mono font-semibold text-slate-300 uppercase tracking-widest">{pp.id}</span></TableCell>
+                                        <TableCell><span className="text-[11px] tabular-nums font-semibold text-slate-300 uppercase tracking-widest">{pp.id}</span></TableCell>
                                         <TableCell>
                                             <div className="flex flex-col">
                                                 <span className="text-[13px] font-semibold text-[#002855] uppercase tracking-tight group-hover/row:text-amber-600 transition-colors">{pp.title}</span>

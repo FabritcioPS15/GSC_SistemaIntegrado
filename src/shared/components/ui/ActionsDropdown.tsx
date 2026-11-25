@@ -35,6 +35,10 @@ export interface ActionsDropdownProps {
   align?: 'left' | 'right';
   disabled?: boolean;
 
+  /** Muestra un punto indicador (ej. cuando hay un filtro activo dentro del menú) */
+  indicator?: boolean;
+  indicatorLabel?: string;
+
   // Selección múltiple ("habilitar marcar")
   selectionMode?: SelectionModeConfig;
 
@@ -59,6 +63,8 @@ export default function ActionsDropdown({
   className = '',
   align = 'right',
   disabled = false,
+  indicator = false,
+  indicatorLabel = 'Hay opciones activas en este menú',
   selectionMode,
   onExportExcel,
   onExportPDF,
@@ -120,14 +126,14 @@ export default function ActionsDropdown({
             ? `Acciones (${selectedCount} seleccionados)`
             : 'Menú de acciones'
         }
-        className={`group relative flex items-center justify-center gap-2 h-10 px-3.5 bg-white border transition-all text-xs font-semibold shadow-sm focus:outline-none select-none ${
+        className={`group relative flex items-center justify-center gap-2 h-10 px-3.5 bg-white border transition-all text-xs font-semibold shadow-[0_1px_2px_rgba(0,40,85,0.06)] focus:outline-none select-none ${
           disabled
             ? 'opacity-50 cursor-not-allowed border-slate-200 text-slate-400'
             : isSelectionActive
             ? 'border-[#002855] text-[#002855] bg-blue-50/50 hover:bg-blue-50 shadow-blue-900/5'
             : isOpen
-            ? 'border-[#002855] text-[#002855] bg-slate-50'
-            : 'border-slate-200 text-slate-700 hover:text-[#002855] hover:border-[#002855]/40 hover:bg-slate-50/80'
+            ? 'border-[#002855] text-[#002855] bg-white shadow-[0_0_0_3px_rgba(0,40,85,0.10)]'
+            : 'border-slate-300 text-slate-700 hover:text-[#002855] hover:border-[#002855]/50 hover:bg-slate-50/70'
         }`}
       >
         {/* Accent line on left */}
@@ -151,6 +157,14 @@ export default function ActionsDropdown({
 
         {/* Texto del Botón */}
         <span className="tracking-wide uppercase text-[11px] font-medium">{label}</span>
+
+        {/* Indicador de opción activa dentro del menú */}
+        {indicator && !isSelectionActive && (
+          <span
+            title={indicatorLabel}
+            aria-label={indicatorLabel}
+            className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
+        )}
 
         {/* Badge de Selección Activa si hay elementos seleccionados */}
         {isSelectionActive && selectedCount > 0 && (
@@ -179,15 +193,18 @@ export default function ActionsDropdown({
         <div
           role="menu"
           aria-orientation="vertical"
-          className={`absolute z-50 top-full mt-1.5 w-64 bg-white border border-slate-200 shadow-[0_12px_32px_rgba(0,40,85,0.14)] py-1.5 animate-in fade-in slide-in-from-top-1 duration-150 ${
+          className={`absolute z-50 top-full mt-2 w-72 overflow-hidden bg-white border border-slate-300 shadow-[0_18px_44px_rgba(0,40,85,0.20)] animate-in fade-in slide-in-from-top-1 duration-150 ${
             align === 'left' ? 'left-0' : 'right-0'
           }`}
         >
+          {/* Franja de acento superior */}
+          <div className="h-[3px] w-full bg-[#002855]" />
+
           {/* SECCIÓN 1: MODO SELECCIÓN / HABILITAR MARCAR */}
           {selectionMode && (
-            <div className="py-1">
+            <div className="py-1.5">
               {hasMultipleSections && (
-                <div className="px-3.5 py-1 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                <div className="px-3.5 pt-1.5 pb-1 text-[10px] font-semibold tracking-[0.14em] text-slate-500 uppercase">
                   Selección
                 </div>
               )}
@@ -199,7 +216,7 @@ export default function ActionsDropdown({
                   selectionMode.onToggle();
                   setIsOpen(false);
                 }}
-                className={`w-full flex items-center justify-between px-3.5 py-2.5 text-xs text-left transition-colors ${
+                className={`w-full flex items-center justify-between px-3.5 py-2.5 text-[12.5px] text-left transition-colors ${
                   selectionMode.disabled
                     ? 'opacity-40 cursor-not-allowed'
                     : isSelectionActive
@@ -230,14 +247,14 @@ export default function ActionsDropdown({
 
           {/* DIVIDER */}
           {selectionMode && (hasExports || hasTemplateOrImport || visibleExtraActions.length > 0) && (
-            <div className="my-1 border-t border-slate-100" />
+            <div className="my-1 border-t border-slate-200" />
           )}
 
           {/* SECCIÓN 2: EXPORTACIÓN (EXCEL / PDF) */}
           {hasExports && (
-            <div className="py-1">
+            <div className="py-1.5">
               {hasMultipleSections && (
-                <div className="px-3.5 py-1 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                <div className="px-3.5 pt-1.5 pb-1 text-[10px] font-semibold tracking-[0.14em] text-slate-500 uppercase">
                   Exportar
                 </div>
               )}
@@ -250,15 +267,15 @@ export default function ActionsDropdown({
                     setIsOpen(false);
                     await onExportExcel();
                   }}
-                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-slate-700 text-left hover:bg-emerald-50/80 hover:text-emerald-800 transition-colors group"
+                  className="w-full flex items-center gap-3 px-3.5 py-2.5 text-[12.5px] text-slate-700 text-left hover:bg-slate-50 hover:text-[#002855] transition-colors group"
                 >
                   <RiFileExcel2Fill
-                    size={16}
-                    className="text-emerald-600 group-hover:scale-110 transition-transform shrink-0"
+                    size={17}
+                    className="text-emerald-600 transition-transform shrink-0"
                   />
                   <div className="flex flex-col">
                     <span className="font-medium">Exportar a Excel</span>
-                    <span className="text-[10px] text-slate-400 group-hover:text-emerald-600">
+                    <span className="text-[10px] text-slate-400">
                       Archivo .xlsx
                     </span>
                   </div>
@@ -273,15 +290,15 @@ export default function ActionsDropdown({
                     setIsOpen(false);
                     await onExportPDF();
                   }}
-                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-slate-700 text-left hover:bg-rose-50/80 hover:text-rose-800 transition-colors group"
+                  className="w-full flex items-center gap-3 px-3.5 py-2.5 text-[12.5px] text-slate-700 text-left hover:bg-slate-50 hover:text-[#002855] transition-colors group"
                 >
                   <FaFilePdf
-                    size={16}
-                    className="text-rose-600 group-hover:scale-110 transition-transform shrink-0"
+                    size={17}
+                    className="text-rose-600 transition-transform shrink-0"
                   />
                   <div className="flex flex-col">
                     <span className="font-medium">Exportar a PDF</span>
-                    <span className="text-[10px] text-slate-400 group-hover:text-rose-600">
+                    <span className="text-[10px] text-slate-400">
                       Documento .pdf
                     </span>
                   </div>
@@ -292,14 +309,14 @@ export default function ActionsDropdown({
 
           {/* DIVIDER */}
           {hasExports && (hasTemplateOrImport || visibleExtraActions.length > 0) && (
-            <div className="my-1 border-t border-slate-100" />
+            <div className="my-1 border-t border-slate-200" />
           )}
 
           {/* SECCIÓN 3: PLANTILLA Y CARGA MASIVA */}
           {hasTemplateOrImport && (
-            <div className="py-1">
+            <div className="py-1.5">
               {hasMultipleSections && (
-                <div className="px-3.5 py-1 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                <div className="px-3.5 pt-1.5 pb-1 text-[10px] font-semibold tracking-[0.14em] text-slate-500 uppercase">
                   Datos & Plantillas
                 </div>
               )}
@@ -312,15 +329,15 @@ export default function ActionsDropdown({
                     setIsOpen(false);
                     await onDownloadTemplate();
                   }}
-                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-slate-700 text-left hover:bg-indigo-50/80 hover:text-indigo-800 transition-colors group"
+                  className="w-full flex items-center gap-3 px-3.5 py-2.5 text-[12.5px] text-slate-700 text-left hover:bg-slate-50 hover:text-[#002855] transition-colors group"
                 >
                   <FileSpreadsheet
-                    size={16}
-                    className="text-indigo-600 group-hover:scale-110 transition-transform shrink-0"
+                    size={17}
+                    className="text-indigo-600 transition-transform shrink-0"
                   />
                   <div className="flex flex-col">
                     <span className="font-medium">Descargar Plantilla</span>
-                    <span className="text-[10px] text-slate-400 group-hover:text-indigo-600">
+                    <span className="text-[10px] text-slate-400">
                       Plantilla oficial para carga
                     </span>
                   </div>
@@ -335,15 +352,15 @@ export default function ActionsDropdown({
                     setIsOpen(false);
                     onImportExcel();
                   }}
-                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-slate-700 text-left hover:bg-blue-50/80 hover:text-blue-800 transition-colors group"
+                  className="w-full flex items-center gap-3 px-3.5 py-2.5 text-[12.5px] text-slate-700 text-left hover:bg-slate-50 hover:text-[#002855] transition-colors group"
                 >
                   <Upload
-                    size={16}
-                    className="text-blue-600 group-hover:scale-110 transition-transform shrink-0"
+                    size={17}
+                    className="text-blue-600 transition-transform shrink-0"
                   />
                   <div className="flex flex-col">
                     <span className="font-medium">Cargar / Importar Excel</span>
-                    <span className="text-[10px] text-slate-400 group-hover:text-blue-600">
+                    <span className="text-[10px] text-slate-400">
                       Importar registros masivamente
                     </span>
                   </div>
@@ -354,12 +371,12 @@ export default function ActionsDropdown({
 
           {/* DIVIDER */}
           {hasTemplateOrImport && visibleExtraActions.length > 0 && (
-            <div className="my-1 border-t border-slate-100" />
+            <div className="my-1 border-t border-slate-200" />
           )}
 
           {/* SECCIÓN 4: ACCIONES PERSONALIZADAS ADICIONALES */}
           {visibleExtraActions.length > 0 && (
-            <div className="py-1">
+            <div className="py-1.5">
               {visibleExtraActions.map((action, idx) => (
                 <button
                   key={idx}
@@ -370,7 +387,7 @@ export default function ActionsDropdown({
                     setIsOpen(false);
                     action.onClick();
                   }}
-                  className={`w-full flex items-center justify-between px-3.5 py-2 text-xs text-left transition-colors ${
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 text-[12.5px] text-left transition-colors ${
                     action.disabled
                       ? 'opacity-40 cursor-not-allowed text-slate-400'
                       : action.danger
@@ -378,12 +395,12 @@ export default function ActionsDropdown({
                       : 'text-slate-700 hover:bg-slate-50 hover:text-[#002855]'
                   }`}
                 >
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-3">
                     {action.icon && <span className="shrink-0">{action.icon}</span>}
                     <span className="font-medium">{action.label}</span>
                   </div>
                   {action.badge !== undefined && (
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                    <span className="text-[10px] font-semibold px-1.5 py-0.5 bg-slate-100 text-slate-600">
                       {action.badge}
                     </span>
                   )}
@@ -393,7 +410,7 @@ export default function ActionsDropdown({
           )}
 
           {/* Children personalizados */}
-          {children && <div className="pt-1">{children}</div>}
+          {children && <div className="py-1.5">{children}</div>}
         </div>
       )}
     </div>

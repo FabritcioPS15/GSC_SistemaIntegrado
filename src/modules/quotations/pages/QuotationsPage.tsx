@@ -247,7 +247,7 @@ export default function QuotationsPage() {
                     {filtered.map((q: any) => (
                       <TableRow key={q.id} className="cursor-pointer" onClick={() => { setSelected(q); setShowDetails(true); }}>
                         <TableCell>
-                          <TableCellPrimary className="text-blue-600 font-mono text-[11px]">{q.number}</TableCellPrimary>
+                          <TableCellPrimary className="text-blue-600 tabular-nums text-[11px]">{q.number}</TableCellPrimary>
                         </TableCell>
                         <TableCell>
                           <div className="flex flex-col">
@@ -283,7 +283,7 @@ export default function QuotationsPage() {
                   <div className="p-4" onClick={() => { setSelected(q); setShowDetails(true); }}>
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex-1 min-w-0">
-                        <p className="text-[11px] font-black text-blue-600 font-mono">{q.number}</p>
+                        <p className="text-[11px] font-black text-blue-600 tabular-nums">{q.number}</p>
                         <p className="text-[13px] font-black text-[#002855] uppercase truncate">{q.title}</p>
                       </div>
                       <StatusBadge status={q.status || 'draft'} size="sm" />

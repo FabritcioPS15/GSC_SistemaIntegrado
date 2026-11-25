@@ -40,10 +40,10 @@ export default function FlotaVehicularForm({ form, editAsset, onClose }: Props) 
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <FormField label="Código único">
-            <FormInput name="codigo_unico" value={formData.codigo_unico} onChange={handleChange} placeholder="ACT-XXXXXX" className="font-mono bg-slate-100" readOnly />
+            <FormInput name="codigo_unico" value={formData.codigo_unico} onChange={handleChange} placeholder="ACT-XXXXXX" className="tabular-nums bg-slate-100" readOnly />
           </FormField>
           <FormField label="Placa" required>
-            <FormInput name="placa" value={formData.placa} onChange={handleChange} placeholder="Ej: ABC-123" className="font-mono uppercase" required />
+            <FormInput name="placa" value={formData.placa} onChange={handleChange} placeholder="Ej: ABC-123" className="tabular-nums uppercase" required />
           </FormField>
           <FormField label="Marca / Modelo" required>
             <FormInput name="brand" value={formData.brand} onChange={handleChange} placeholder="Ej: Toyota Hilux" required />
@@ -55,7 +55,7 @@ export default function FlotaVehicularForm({ form, editAsset, onClose }: Props) 
             <FormInput name="item" value={formData.item} onChange={handleChange} placeholder="Ej: Camioneta de operaciones" />
           </FormField>
           <FormField label="Nº de serie / VIN">
-            <FormInput name="serial_number" value={formData.serial_number} onChange={handleChange} placeholder="VIN del vehículo" className="font-mono" />
+            <FormInput name="serial_number" value={formData.serial_number} onChange={handleChange} placeholder="VIN del vehículo" className="tabular-nums" />
           </FormField>
         </div>
 

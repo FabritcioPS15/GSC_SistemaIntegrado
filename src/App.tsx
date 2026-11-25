@@ -45,6 +45,8 @@ import Enviados from './modules/enviados/pages/EnviadosPage';
 import Sutran from './modules/sutran/pages/SutranPage';
 
 import SutranFutureVisits from './modules/sutran/pages/SutranFutureVisitsPage';
+import SutranLettersPage from './modules/sutran/pages/SutranLettersPage';
+import SutranInspectionPresentationsPage from './modules/sutran/pages/SutranInspectionPresentationsPage';
 
 import Sedes from './modules/sedes/pages/SedesPage';
 
@@ -78,6 +80,7 @@ import SpareParts from './modules/spare-parts/pages/SparePartsPage';
 import TitulosHabilitantes from './modules/titulos-habilitantes/pages/TitulosHabilitantesPage';
 
 import PlanosDefensaCivil from './modules/planos-defensa-civil/pages/PlanosDefensaCivilPage';
+import SettingsPage from './modules/settings/pages/SettingsPage';
 
 import { useAuth } from './app/providers/AuthContext';
 
@@ -89,7 +92,6 @@ import PasswordSetup from './modules/auth/components/PasswordSetup';
 
 import Checklist from './modules/checklist/pages/ChecklistPage';
 
-import ChecklistInteractive from './modules/checklist/pages/ChecklistInteractivePage';
 import Reports from './modules/reports/pages/ReportsPage';
 import Quotations from './modules/quotations/pages/QuotationsPage';
 
@@ -431,6 +433,8 @@ function AppContent() {
             {/* Otras Rutas */}
             <Route path="/sutran" element={<ProtectedRoute permission="sutran"><Sutran /></ProtectedRoute>} />
             <Route path="/sutran/future-visits" element={<ProtectedRoute permission="sutran"><SutranFutureVisits /></ProtectedRoute>} />
+            <Route path="/sutran/cartas" element={<ProtectedRoute permission="sutran"><SutranLettersPage /></ProtectedRoute>} />
+            <Route path="/sutran/presentados" element={<ProtectedRoute permission="sutran"><SutranInspectionPresentationsPage /></ProtectedRoute>} />
             <Route path="/locations" element={<ProtectedRoute permission="locations"><Sedes /></ProtectedRoute>} />
             <Route path="/companies" element={<ProtectedRoute permission="companies"><Companies /></ProtectedRoute>} />
             <Route path="/mtc" element={<ProtectedRoute permission="mtc"><MTCAccesos /></ProtectedRoute>} />
@@ -441,6 +445,7 @@ function AppContent() {
             <Route path="/spare-parts" element={<ProtectedRoute permission="spare-parts"><SpareParts /></ProtectedRoute>} />
             <Route path="/titulos-habilitantes" element={<ProtectedRoute permission="titulos-habilitantes"><TitulosHabilitantes /></ProtectedRoute>} />
             <Route path="/planos-defensa-civil" element={<ProtectedRoute permission="planos-defensa-civil"><PlanosDefensaCivil /></ProtectedRoute>} />
+            <Route path="/settings" element={<ProtectedRoute permission="settings"><SettingsPage /></ProtectedRoute>} />
             <Route path="/audit" element={<ProtectedRoute permission="audit"><Audit /></ProtectedRoute>} />
             <Route path="/integrity" element={<ProtectedRoute permission="integrity"><SystemIntegrity /></ProtectedRoute>} />
             <Route path="/diagnostic" element={<ProtectedRoute permission="diagnostic"><DiagnosticPanel /></ProtectedRoute>} />

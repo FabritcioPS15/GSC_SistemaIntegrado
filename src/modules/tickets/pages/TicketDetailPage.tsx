@@ -885,16 +885,16 @@ export default function TicketDetail() {
     return (
         <div className="h-[100dvh] bg-white flex flex-col overflow-hidden font-sans">
             <style>{`
-                .inline-code { background-color: rgba(0, 0, 0, 0.1); padding: 2px 6px; font-family: 'Courier New', monospace; font-size: 0.9em; }
-                .code-block { background-color: rgba(0, 0, 0, 0.05); padding: 12px; border-left: 4px solid #002855; font-family: 'Courier New', monospace; font-size: 0.9em; overflow-x: auto; margin: 8px 0; }
+                .inline-code { background-color: rgba(0, 0, 0, 0.1); padding: 2px 6px; font-family: var(--font-sans); font-variant-numeric: tabular-nums; font-size: 0.9em; }
+                .code-block { background-color: rgba(0, 0, 0, 0.05); padding: 12px; border-left: 4px solid #002855; font-family: var(--font-sans); font-variant-numeric: tabular-nums; font-size: 0.9em; overflow-x: auto; margin: 8px 0; }
                 .quote { border-left: 3px solid #e5e7eb; padding-left: 12px; margin: 8px 0; font-style: italic; color: #6b7280; }
-                .title { font-size: 1.2em; font-weight: 900; margin: 16px 0 8px 0; color: #002855; text-transform: uppercase; }
-                .subtitle { font-size: 1.1em; font-weight: 900; margin: 12px 0 6px 0; color: #002855; text-transform: uppercase; }
+                .title { font-size: 1.2em; font-weight: 500; margin: 16px 0 8px 0; color: #002855; text-transform: uppercase; }
+                .subtitle { font-size: 1.1em; font-weight: 500; margin: 12px 0 6px 0; color: #002855; text-transform: uppercase; }
                 .bullet-list, .numbered-list, .checklist { margin: 8px 0; padding-left: 20px; }
                 .bullet-item, .numbered-item, .checklist-item { margin: 4px 0; line-height: 1.5; }
                 .checklist-item { list-style: none; }
                 mark { background-color: #fef3c7; padding: 1px 2px; }
-                b, strong { font-weight: 900 !important; color: inherit; }
+                b, strong { font-weight: 500 !important; color: inherit; }
             `}</style>
 
             {/* Header Fijo */}
@@ -1545,7 +1545,7 @@ export default function TicketDetail() {
                         {/* Cronología */}
                         <div className="pt-4 border-t border-slate-200">
                             <div className="bg-white border border-slate-200 p-4">
-                                <p className="text-[12px] font-semibold text-slate-400 uppercase tracking-widest mb-1 text-center font-mono">Referencia Temporal</p>
+                                <p className="text-[12px] font-semibold text-slate-400 uppercase tracking-widest mb-1 text-center tabular-nums">Referencia Temporal</p>
                                 <p className="text-[17px] font-semibold text-[#002855] text-center mb-1">
                                     {(() => {
                                         const now = new Date();

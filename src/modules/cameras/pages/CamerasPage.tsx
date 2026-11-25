@@ -578,27 +578,10 @@ export default function Cameras({ subview }: CamerasProps) {
               setSelectedRubros([]);
               setSelectedLocations([]);
               setFilterStatus([]);
+              setFilterStorage(false);
               setCurrentPage(1);
             }}
           />
-
-          {subview !== 'cameras-disks' && (
-            <div className="w-full md:w-auto flex items-center justify-between gap-3 px-4 py-3 bg-slate-50 border border-slate-200 hover:border-[#002855]/30">
-              <span className="text-[10px] font-black text-[#002855] tracking-widest flex items-center gap-1">
-                <Star size={12} />
-                Crítico:
-              </span>
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input
-                  type="checkbox"
-                  className="sr-only peer"
-                  checked={filterStorage}
-                  onChange={(e) => { setFilterStorage(e.target.checked); setCurrentPage(1); }}
-                />
-                <div className="w-8 h-4 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-blue-600"></div>
-              </label>
-            </div>
-          )}
 
           {subview !== 'cameras-disks' && (
             <ViewToggle viewMode={viewMode} onChange={setViewMode} />
@@ -623,6 +606,8 @@ export default function Cameras({ subview }: CamerasProps) {
           )}
 
           <ActionsDropdown
+            indicator={subview !== 'cameras-disks' && filterStorage}
+            indicatorLabel="Filtro 'Solo críticos' activo"
             selectionMode={
               canEdit() && subview !== 'cameras-disks'
                 ? {
@@ -634,7 +619,36 @@ export default function Cameras({ subview }: CamerasProps) {
             }
             onExportExcel={handleExportExcel}
             onExportPDF={handleExportPDF}
-          />
+          >
+            {subview !== 'cameras-disks' && (
+              <div className="border-t border-slate-200 pt-1.5">
+                <div className="flex items-center justify-between gap-3 px-3.5 py-2">
+                  <span className="flex items-center gap-2.5 text-xs text-slate-700">
+                    <Star
+                      size={16}
+                      className={filterStorage ? 'text-amber-500 shrink-0' : 'text-slate-400 shrink-0'}
+                    />
+                    <span className="flex flex-col">
+                      <span className="font-medium">Solo críticos</span>
+                      <span className="text-[10px] text-slate-400">
+                        Almacenamiento al 75% o más
+                      </span>
+                    </span>
+                  </span>
+                  <label className="relative inline-flex shrink-0 items-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      aria-label="Solo cámaras con almacenamiento crítico"
+                      className="sr-only peer"
+                      checked={filterStorage}
+                      onChange={(e) => { setFilterStorage(e.target.checked); setCurrentPage(1); }}
+                    />
+                    <div className="w-8 h-4 bg-slate-200 peer-focus:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-[#002855]/30 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-[#002855]"></div>
+                  </label>
+                </div>
+              </div>
+            )}
+          </ActionsDropdown>
 
           {canEdit() && selectionMode && selectedIds.length > 0 && viewMode === 'table' && !subview && (
             <button
@@ -714,13 +728,13 @@ export default function Cameras({ subview }: CamerasProps) {
                         {(cam.brand || cam.model) && (
                           <div className="flex items-center gap-2">
                             <span className="text-gray-500 text-xs font-medium">MODELO:</span>
-                            <span className="font-mono text-xs font-bold text-gray-800">{cam.brand || ''} {cam.model || ''}</span>
+                            <span className="tabular-nums text-xs font-bold text-gray-800">{cam.brand || ''} {cam.model || ''}</span>
                           </div>
                         )}
                         {cam.ip_address && (
                           <div className="flex items-center gap-2">
                             <span className="text-gray-500 text-xs font-medium">IP:</span>
-                            <span className="font-mono text-xs font-bold text-blue-600">{cam.ip_address}</span>
+                            <span className="tabular-nums text-xs font-bold text-blue-600">{cam.ip_address}</span>
                           </div>
                         )}
                       </div>
@@ -734,7 +748,7 @@ export default function Cameras({ subview }: CamerasProps) {
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
                               <span className="text-gray-600 text-xs font-bold">URL:</span>
-                              <span className="font-mono text-xs text-gray-800 break-all flex-1">{cam.url}</span>
+                              <span className="tabular-nums text-xs text-gray-800 break-all flex-1">{cam.url}</span>
                             </div>
                             <button
                               onClick={() => window.open(cam.url, '_blank', 'noopener')}
@@ -751,7 +765,7 @@ export default function Cameras({ subview }: CamerasProps) {
                         <div className="flex items-center justify-between bg-gray-50 rounded-none p-3 border border-gray-200">
                           <div className="flex items-center gap-2">
                             <span className="text-gray-600 text-xs font-medium">Usuario:</span>
-                            <span className="font-mono text-xs text-gray-800 break-all flex-1">{cam.username || '—'}</span>
+                            <span className="tabular-nums text-xs text-gray-800 break-all flex-1">{cam.username || '—'}</span>
                           </div>
                           {cam.username && (
                             <button onClick={() => copyToClipboard(cam.username)} className="p-1.5 bg-gray-200 hover:bg-gray-300 rounded-none transition-colors" title="Copiar">
@@ -763,7 +777,7 @@ export default function Cameras({ subview }: CamerasProps) {
                         <div className="flex items-center justify-between bg-gray-50 rounded-none p-3 border border-gray-200">
                           <div className="flex items-center gap-2">
                             <span className="text-gray-600 text-xs font-medium">Contraseña:</span>
-                            <span className="font-mono text-xs text-gray-800 break-all flex-1">{visiblePasswords.has(cam.id) ? (cam.password || '—') : (cam.password ? '••••••••' : '—')}</span>
+                            <span className="tabular-nums text-xs text-gray-800 break-all flex-1">{visiblePasswords.has(cam.id) ? (cam.password || '—') : (cam.password ? '••••••••' : '—')}</span>
                           </div>
                           {cam.password && (
                             <div className="flex gap-1">
@@ -782,7 +796,7 @@ export default function Cameras({ subview }: CamerasProps) {
                         <div className="flex items-center justify-between bg-yellow-50 rounded-none p-3 border border-yellow-200">
                           <div className="flex items-center gap-2">
                             <span className="text-yellow-700 text-xs font-medium">Código:</span>
-                            <span className="font-mono text-xs text-yellow-800 break-all flex-1">{cam.auth_code}</span>
+                            <span className="tabular-nums text-xs text-yellow-800 break-all flex-1">{cam.auth_code}</span>
                           </div>
                           <button onClick={() => copyToClipboard(cam.auth_code)} className="p-1.5 bg-yellow-200 hover:bg-yellow-300 rounded-none transition-colors" title="Copiar">
                             <Copy size={12} />
@@ -941,7 +955,7 @@ export default function Cameras({ subview }: CamerasProps) {
                         <TableCell className="font-bold">
                           <div className="flex flex-col">
                             <TableCellPrimary>Disco #{disk.disk_number}</TableCellPrimary>
-                            <span className="text-[10px] font-mono font-bold text-slate-400 tracking-widest mt-1">S/N: {disk.serial_number || 'S/N DESCONOCIDA'}</span>
+                            <span className="text-[10px] tabular-nums font-bold text-slate-400 tracking-widest mt-1">S/N: {disk.serial_number || 'S/N DESCONOCIDA'}</span>
                           </div>
                         </TableCell>
                         <TableCell>
@@ -1277,8 +1291,8 @@ export default function Cameras({ subview }: CamerasProps) {
                         <div className="bg-white border border-slate-200 p-2.5 sm:p-3 rounded-sm">
                           <span className="text-[8px] sm:text-[9px] font-normal text-slate-400 block mb-1.5">Dirección IPv4</span>
                           <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-                            <span className="font-mono text-[11px] sm:text-xs font-normal text-blue-600 break-all">{selectedCamera.ip_address || '0.0.0.0'}</span>
-                            <span className="font-mono text-[9px] sm:text-[10px] font-normal text-slate-400 shrink-0">PORT: {selectedCamera.port || '—'}</span>
+                            <span className="tabular-nums text-[11px] sm:text-xs font-normal text-blue-600 break-all">{selectedCamera.ip_address || '0.0.0.0'}</span>
+                            <span className="tabular-nums text-[9px] sm:text-[10px] font-normal text-slate-400 shrink-0">PORT: {selectedCamera.port || '—'}</span>
                           </div>
                         </div>
 
@@ -1295,7 +1309,7 @@ export default function Cameras({ subview }: CamerasProps) {
                         <div className="bg-white border border-slate-200 p-2.5 sm:p-3 rounded-sm">
                           <span className="text-[8px] sm:text-[9px] font-normal text-slate-400 block mb-1.5">Credenciales</span>
                           <div className="flex items-center justify-between gap-2 min-w-0">
-                            <span className="font-mono text-[10px] sm:text-xs font-normal text-slate-600 tracking-wide break-all">
+                            <span className="tabular-nums text-[10px] sm:text-xs font-normal text-slate-600 tracking-wide break-all">
                               {visiblePasswords.has(selectedCamera.id) ? (selectedCamera.password || '—') : (selectedCamera.password ? '••••••••' : '—')}
                             </span>
                             <div className="flex gap-0.5 shrink-0">
@@ -1313,7 +1327,7 @@ export default function Cameras({ subview }: CamerasProps) {
                           <div className="bg-blue-50 border border-blue-100 p-2.5 sm:p-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                             <div className="min-w-0">
                               <span className="block text-[8px] font-normal text-blue-400 tracking-widest">Código de verificación</span>
-                              <span className="font-mono text-xs sm:text-sm font-normal text-blue-700 break-all">{selectedCamera.auth_code}</span>
+                              <span className="tabular-nums text-xs sm:text-sm font-normal text-blue-700 break-all">{selectedCamera.auth_code}</span>
                             </div>
                             <button type="button" onClick={() => copyToClipboard(selectedCamera.auth_code)} className="w-full sm:w-auto p-2.5 min-h-[44px] flex items-center justify-center gap-2 bg-white border border-blue-200 text-blue-600 hover:bg-blue-600 hover:text-white transition-all text-[10px] font-normal uppercase tracking-widest">
                               <Copy size={14} /> Copiar

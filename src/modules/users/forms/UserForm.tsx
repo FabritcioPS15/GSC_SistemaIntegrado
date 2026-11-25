@@ -110,15 +110,16 @@ export default function UserForm({ onClose, onSave, editUser }: UserFormProps) {
       hasSubmenu: true,
       submenu: [
         { id: 'inventory-all', label: 'Ver Todo' },
-        { id: 'cat-tecnologia', label: 'Tecnología' },
-        { id: 'cat-seguridad', label: 'Seguridad y Control' },
-        { id: 'cat-operativos', label: 'Equipos de Línea' },
-        { id: 'cat-mobiliario', label: 'Mobiliario' },
-        { id: 'cat-suministros', label: 'Útiles y Suministros' },
-        { id: 'cat-flota', label: 'Flota Vehicular' },
-        { id: 'cat-infraestructura', label: 'Infraestructura TI' },
-        { id: 'cat-herramientas', label: 'Herramientas y Equipos' },
-        { id: 'cat-instalaciones', label: 'Instalaciones' }
+        { id: 'inventory-tecnologia', label: 'Tecnología' },
+        { id: 'inventory-seguridad-control', label: 'Seguridad y Control' },
+        { id: 'inventory-equipos-operativos', label: 'Equipos de Línea' },
+        { id: 'inventory-mobiliario', label: 'Mobiliario' },
+        { id: 'inventory-utiles-suministros', label: 'Útiles y Suministros' },
+        { id: 'inventory-flota-vehicular', label: 'Flota Vehicular' },
+        { id: 'inventory-infraestructura-ti', label: 'Infraestructura TI' },
+        { id: 'inventory-herramientas-equipos', label: 'Herramientas y Equipos' },
+        { id: 'inventory-instalaciones', label: 'Instalaciones' },
+        { id: 'inventory-disco-extraido', label: 'Disco Extraído' }
       ],
       permissions: [
         { id: 'inventory-view', label: 'Ver Inventario', type: 'view' },
@@ -167,8 +168,8 @@ export default function UserForm({ onClose, onSave, editUser }: UserFormProps) {
       category: 'Operativo',
       hasSubmenu: false,
       permissions: [
-        { id: 'flota-view', label: 'Ver Flota', type: 'view' },
-        { id: 'flota-edit', label: 'Editar Flota', type: 'edit' }
+        { id: 'flota-vehicular-view', label: 'Ver Flota', type: 'view' },
+        { id: 'flota-vehicular-edit', label: 'Editar Flota', type: 'edit' }
       ]
     },
     {
@@ -276,6 +277,18 @@ export default function UserForm({ onClose, onSave, editUser }: UserFormProps) {
       ]
     },
     {
+      id: 'companies',
+      label: 'Unidades de Negocio',
+      category: 'Administrativo',
+      hasSubmenu: false,
+      permissions: [
+        { id: 'companies-view', label: 'Ver Unidades de Negocio', type: 'view' },
+        { id: 'companies-create', label: 'Crear Unidades de Negocio', type: 'edit' },
+        { id: 'companies-edit', label: 'Editar Unidades de Negocio', type: 'edit' },
+        { id: 'companies-delete', label: 'Eliminar Unidades de Negocio', type: 'edit' }
+      ]
+    },
+    {
       id: 'sutran',
       label: 'Sutran',
       category: 'Administrativo',
@@ -329,6 +342,15 @@ export default function UserForm({ onClose, onSave, editUser }: UserFormProps) {
         { id: 'sent-view', label: 'Ver Enviados', type: 'view' },
         { id: 'sent-create', label: 'Crear Envíos', type: 'edit' },
         { id: 'sent-edit', label: 'Editar Envíos', type: 'edit' }
+      ]
+    },
+    {
+      id: 'settings',
+      label: 'Configuración',
+      category: 'Sistema',
+      hasSubmenu: false,
+      permissions: [
+        { id: 'settings-view', label: 'Ver Configuración', type: 'view' }
       ]
     },
     {

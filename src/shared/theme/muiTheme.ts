@@ -3,7 +3,9 @@ import type {} from '@mui/x-date-pickers/themeAugmentation';
 
 export const muiTheme = createTheme({
   typography: {
-    fontFamily: '"Exo 2", system-ui, -apple-system, sans-serif',
+    fontFamily: 'var(--font-sans)',
+    fontWeightMedium: 500,
+    fontWeightBold: 500,
   },
   palette: {
     primary: {
@@ -15,7 +17,7 @@ export const muiTheme = createTheme({
       styleOverrides: {
         root: {
           fontSize: '13px',
-          fontWeight: 600,
+          fontWeight: 500,
           '&.Mui-selected': {
             backgroundColor: '#002855',
             '&:hover': {
@@ -44,7 +46,7 @@ export const muiTheme = createTheme({
         input: {
           padding: '10.5px 14px',
           fontSize: '13px',
-          fontWeight: 600,
+          fontWeight: 500,
           color: '#334155',
           height: '1.25em',
         }

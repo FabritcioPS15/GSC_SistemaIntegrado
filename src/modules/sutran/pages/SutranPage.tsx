@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
-import { Plus, Building2, Calendar, FileText, User, AlertTriangle, Edit, X, Search, MapPin, Trash2, ExternalLink, Eye, Filter } from 'lucide-react';
+import { Plus, Building2, Calendar, ClipboardCheck, FileText, User, AlertTriangle, Edit, X, Search, MapPin, Trash2, ExternalLink, Eye, Filter } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '../../../shared/services/supabase';
 import type { SutranVisit } from '../../../shared/services/supabase';
 import { BUSINESS_TYPE_LABELS } from '../../../shared/types/inventory.types';
@@ -21,9 +22,11 @@ import { useSelectionMode } from '../../../shared/hooks/useSelectionMode';
 import FilterBar from '../../../shared/components/ui/FilterBar';
 import ViewToggle from '../../../shared/components/ui/ViewToggle';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, TableCellPrimary, TableCellSecondary, TableActionButton } from '../../../shared/components/ui/Table';
+import SutranNavigation from '../components/SutranNavigation';
 
 export default function Sutran() {
-  const { canEdit } = useAuth();
+  const { canEdit, hasPermission } = useAuth();
+  const [searchParams] = useSearchParams();
   const { success: notifySuccess, error: notifyError, confirm } = useNotify();
 
   // — Todos los estados declarados antes de ser usados —
@@ -31,7 +34,10 @@ export default function Sutran() {
   const [statusFilter, setStatusFilter] = useState<string[]>([]);
   const [visitTypeFilter, setVisitTypeFilter] = useState<string[]>([]);
   const [selectedRubros, setSelectedRubros] = useState<string[]>([]);
-  const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
+  const [selectedLocations, setSelectedLocations] = useState<string[]>(() => {
+    const locationId = searchParams.get('location');
+    return locationId ? [locationId] : [];
+  });
   const [showForm, setShowForm] = useState(false);
   const [editingVisit, setEditingVisit] = useState<SutranVisit | undefined>();
   const [viewingVisit, setViewingVisit] = useState<SutranVisit | undefined>();
@@ -295,6 +301,7 @@ export default function Sutran() {
 
 
       <div className="p-6 space-y-6 flex-1 overflow-y-auto">
+        <SutranNavigation />
         <ActionToolbar
           totalItems={visitsData?.count ?? 0}
           label="Visitas"
@@ -702,10 +709,27 @@ export default function Sutran() {
                     <span className={`text-[11px] font-semibold ${typeColors[viewingVisit.visit_type]}`}>
                       {getVisitTypeLabel(viewingVisit.visit_type)}
                     </span>
-                    <span className="ml-auto text-[9px] font-mono text-slate-500 flex items-center gap-1">
+                    <span className="ml-auto text-[9px] tabular-nums text-slate-500 flex items-center gap-1">
                       <MapPin size={11} className="text-rose-500 shrink-0" />
                       {(viewingVisit as any).locations?.name || 'N/A'}
                     </span>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    <Link
+                      to={`/sutran/presentados?visit=${viewingVisit.id}`}
+                      className="inline-flex items-center gap-2 border border-slate-200 bg-white px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-[#002855] transition-colors hover:border-[#002855]/30 hover:bg-slate-50"
+                    >
+                      <ClipboardCheck size={14} /> Ver presentaciones de esta visita
+                    </Link>
+                    {hasPermission('locations') && (
+                      <Link
+                        to="/locations"
+                        className="inline-flex items-center gap-2 border border-slate-200 bg-white px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-slate-600 transition-colors hover:border-[#002855]/30 hover:bg-slate-50"
+                      >
+                        <MapPin size={14} /> Abrir Sedes
+                      </Link>
+                    )}
                   </div>
 
                   {/* Grilla principal 2 columnas */}
@@ -718,7 +742,7 @@ export default function Sutran() {
                       <div className="space-y-1.5">
                         <div>
                           <span className="text-[9px] text-slate-400 uppercase font-semibold">Fecha de Visita</span>
-                          <p className="text-[11px] font-mono font-medium text-[#002855]">
+                          <p className="text-[11px] tabular-nums font-medium text-[#002855]">
                             {new Date(String(viewingVisit.visit_date).includes('T') ? String(viewingVisit.visit_date) : `${viewingVisit.visit_date}T12:00:00`).toLocaleDateString('es-PE')}
                           </p>
                         </div>
@@ -729,7 +753,7 @@ export default function Sutran() {
                         {viewingVisit.inspector_email && (
                           <div>
                             <span className="text-[9px] text-slate-400 uppercase font-semibold">Contacto del Inspector</span>
-                            <p className="text-[11px] font-mono text-slate-700 break-all">{viewingVisit.inspector_email}</p>
+                            <p className="text-[11px] tabular-nums text-slate-700 break-all">{viewingVisit.inspector_email}</p>
                           </div>
                         )}
                       </div>

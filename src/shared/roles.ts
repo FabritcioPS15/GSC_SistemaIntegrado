@@ -55,7 +55,7 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     'sent-view', 'sent-create', 'sent-edit',
     'sent-lima-view', 'sent-provincias-view',
 
-    'reports-view', 'vacations-view',
+    'reports-view', 'vacations-view', 'settings-view',
     'audit-view', 'audit-export', 'cvs-view',
   ],
 
@@ -147,7 +147,7 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     'sent-view', 'sent-create', 'sent-edit',
     'sent-lima-view', 'sent-provincias-view',
 
-    'reports-view', 'vacations-view',
+    'reports-view', 'vacations-view', 'settings-view',
     'audit-view', 'audit-export', 'cvs-view',
     'titulos-habilitantes-view',
     'planos-defensa-civil-view',

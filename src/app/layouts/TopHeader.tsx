@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 // Forzar importación para evitar caché
-import { Home, Settings, HelpCircle, Menu, Image as ImageIcon, Check, User as UserIcon, LogOut, ChevronRight, Calendar, AlertTriangle, MapPin } from 'lucide-react';
+import { Home, Settings, HelpCircle, Menu, Image as ImageIcon, Check, User as UserIcon, LogOut, ChevronRight, Calendar, AlertTriangle, MapPin, RefreshCw } from 'lucide-react';
 import { supabase, SutranVisit } from '../../shared/services/supabase';
 import { useAuth } from '../providers/AuthContext';
 import NotificationsFinal from '../../shared/components/NotificationsFinal';
 import Loader from '../../shared/components/ui/Loader';
+import NavbarDropdown from '../../shared/components/ui/NavbarDropdown';
 
 const ROUTE_LABELS: Record<string, string> = {
     // Módulos principales
@@ -19,6 +20,9 @@ const ROUTE_LABELS: Record<string, string> = {
     'vacations': 'Vacaciones',
     'cvs': 'Recursos Humanos',
     'sutran': 'Sutran',
+    'cartas': 'Cartas SUTRAN',
+    'presentados': 'Presentados en Inspecciones',
+    'settings': 'Configuración',
     'locations': 'Sedes',
     'companies': 'Empresas',
     'mtc': 'MTC Accesos',
@@ -113,7 +117,6 @@ export default function TopHeader({ onMobileMenuClick, sidebarCollapsed }: TopHe
     const { user, updateProfile, logout } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
-    const pathnames = location.pathname.split('/').filter(x => x);
     const showBreadcrumbs = location.pathname !== '/login'; // Mostrar breadcrumb siempre excepto en login
     const currentPath = location.pathname;
 
@@ -134,6 +137,7 @@ export default function TopHeader({ onMobileMenuClick, sidebarCollapsed }: TopHe
     };
 
     const breadcrumbItems = useMemo(() => {
+        const pathnames = location.pathname.split('/').filter(Boolean);
         return pathnames.map((name, index) => {
             const isLast = index === pathnames.length - 1;
             const fullPath = `/${pathnames.slice(0, index + 1).join('/')}`;
@@ -151,11 +155,19 @@ export default function TopHeader({ onMobileMenuClick, sidebarCollapsed }: TopHe
 
     const [showUserSettings, setShowUserSettings] = useState(false);
 
+    const [showNotifications, setShowNotifications] = useState(false);
+
     const [showSutranPopup, setShowSutranPopup] = useState(false);
 
     const [showHelpModal, setShowHelpModal] = useState(false);
 
     const [sutranNotifications, setSutranNotifications] = useState<SutranVisit[]>([]);
+
+    const [sutranLoading, setSutranLoading] = useState(true);
+
+    const [sutranError, setSutranError] = useState(false);
+
+    const [sutranRefreshKey, setSutranRefreshKey] = useState(0);
 
     const [userLocation, setUserLocation] = useState<string>('');
 
@@ -282,12 +294,14 @@ export default function TopHeader({ onMobileMenuClick, sidebarCollapsed }: TopHe
 
 
 
-    // Fetch Sutran notifications via Realtime
     useEffect(() => {
         const toLocalDateStr = (d: Date) =>
             `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-        const fetchNotifications = async () => {
+        setSutranLoading(true);
+        setSutranError(false);
+
+        const fetchSutranNotifications = async () => {
             try {
                 const today = new Date();
                 const thirtyDaysAgo = new Date();
@@ -295,7 +309,7 @@ export default function TopHeader({ onMobileMenuClick, sidebarCollapsed }: TopHe
                 const thirtyDaysFromNow = new Date();
                 thirtyDaysFromNow.setDate(today.getDate() + 30);
 
-                const { data } = await supabase
+                const { data, error } = await supabase
                     .from('sutran_visits')
                     .select('*')
                     .in('status', ['pending', 'in_progress'])
@@ -303,15 +317,18 @@ export default function TopHeader({ onMobileMenuClick, sidebarCollapsed }: TopHe
                     .lte('visit_date', toLocalDateStr(thirtyDaysFromNow))
                     .order('visit_date', { ascending: true });
 
-                if (data) {
-                    setSutranNotifications(data as SutranVisit[]);
-                }
+                if (error) throw error;
+                setSutranNotifications((data ?? []) as SutranVisit[]);
+                setSutranError(false);
             } catch (error) {
-                console.error('Error fetching notifications:', error);
+                console.error('Error al cargar las visitas SUTRAN:', error);
+                setSutranError(true);
+            } finally {
+                setSutranLoading(false);
             }
         };
 
-        fetchNotifications();
+        fetchSutranNotifications();
 
         const channel = supabase
             .channel('sutran-visits-changes')
@@ -320,14 +337,14 @@ export default function TopHeader({ onMobileMenuClick, sidebarCollapsed }: TopHe
                 schema: 'public',
                 table: 'sutran_visits'
             }, () => {
-                fetchNotifications();
+                fetchSutranNotifications();
             })
             .subscribe();
 
         return () => {
             supabase.removeChannel(channel);
         };
-    }, []);
+    }, [sutranRefreshKey]);
 
 
 
@@ -358,11 +375,21 @@ export default function TopHeader({ onMobileMenuClick, sidebarCollapsed }: TopHe
 
         };
 
-
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key !== 'Escape') return;
+            setShowUserSettings(false);
+            setShowNotifications(false);
+            setShowSutranPopup(false);
+            setShowHelpModal(false);
+        };
 
         document.addEventListener('mousedown', handleClickOutside);
+        document.addEventListener('keydown', handleKeyDown);
 
-        return () => document.removeEventListener('mousedown', handleClickOutside);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+            document.removeEventListener('keydown', handleKeyDown);
+        };
 
     }, []);
 
@@ -418,11 +445,25 @@ export default function TopHeader({ onMobileMenuClick, sidebarCollapsed }: TopHe
         return `Vencida (hace ${Math.abs(diffDays)} días)`;
     };
 
+    const formatVisitDate = (dateString: string) => {
+        const normalizedDate = dateString.includes('T') ? dateString : `${dateString}T12:00:00`;
+        return new Date(normalizedDate).toLocaleDateString('es-PE', {
+            day: '2-digit',
+            month: 'short',
+        });
+    };
 
+    const handleNotificationsOpenChange = (open: boolean) => {
+        setShowNotifications(open);
+        if (open) {
+            setShowUserSettings(false);
+            setShowSutranPopup(false);
+        }
+    };
 
     return (
 
-        <header className={`h-14 bg-white text-gray-800 flex items-center justify-between sticky top-0 z-[100] shadow-lg border-b border-gray-200 transition-all duration-300 ${sidebarCollapsed ? 'lg:px-6 px-6' : 'lg:px-6 px-6'}`}>
+        <header className={`h-14 bg-white text-gray-800 font-sans flex items-center justify-between sticky top-0 z-[100] shadow-lg border-b border-gray-200 transition-all duration-300 ${sidebarCollapsed ? 'lg:px-6 px-6' : 'lg:px-6 px-6'}`}>
 
             <div className="flex items-center gap-4 lg:gap-8 overflow-hidden">
 
@@ -450,11 +491,10 @@ export default function TopHeader({ onMobileMenuClick, sidebarCollapsed }: TopHe
                         <button
                             type="button"
                             onClick={() => navigate('/')}
-                            className={`flex items-center gap-1.5 px-2.5 py-1 text-xs transition-colors shrink-0 select-none ${
-                                breadcrumbItems.length === 0
+                            className={`flex items-center gap-1.5 px-2.5 py-1 text-xs transition-colors shrink-0 select-none ${breadcrumbItems.length === 0
                                     ? 'font-semibold text-[#002855] bg-slate-100/90 border border-slate-200'
                                     : 'text-slate-500 hover:text-[#002855] hover:bg-slate-100/70 font-medium'
-                            }`}
+                                }`}
                             title="Ir al Inicio"
                         >
                             <Home size={13} className={breadcrumbItems.length === 0 ? 'text-[#002855]' : 'text-slate-400'} />
@@ -497,118 +537,139 @@ export default function TopHeader({ onMobileMenuClick, sidebarCollapsed }: TopHe
             <div className="flex items-center gap-2">
 
                 <div className="flex items-center gap-1">
-                    {/* Sistema de Notificaciones - FUNCIONANDO */}
-                    <NotificationsFinal />
-                    {/* SUTRAN Indicator */}
+                    <NotificationsFinal open={showNotifications} onOpenChange={handleNotificationsOpenChange} />
+
                     <div className="relative" ref={sutranPopupRef}>
                         <button
-                            onClick={() => setShowSutranPopup(!showSutranPopup)}
+                            type="button"
+                            onClick={() => {
+                                setShowNotifications(false);
+                                setShowUserSettings(false);
+                                setShowSutranPopup(!showSutranPopup);
+                            }}
                             className={`
-                              relative flex items-center justify-center w-10 h-10 rounded-xl transition-all duration-300
+                              relative flex h-10 w-10 items-center justify-center rounded-xl border transition-all duration-300
                               ${showSutranPopup
-                                    ? 'bg-orange-500 text-white shadow-lg shadow-orange-200'
-                                    : 'bg-slate-100/80 text-slate-600 hover:bg-orange-50 hover:text-orange-600 border border-transparent hover:border-orange-200'}
+                                    ? 'border-orange-600 bg-orange-600 text-white shadow-lg shadow-orange-200'
+                                    : 'border-orange-500 bg-orange-500 text-white shadow-sm shadow-orange-200 hover:border-orange-600 hover:bg-orange-600'}
                             `}
                             title="Visitas SUTRAN"
+                            aria-label={`Visitas SUTRAN${sutranNotifications.length > 0 ? `, ${sutranNotifications.length} pendientes` : ''}`}
+                            aria-expanded={showSutranPopup}
+                            aria-haspopup="dialog"
+                            aria-controls="sutran-navbar-dropdown"
                         >
-                            <AlertTriangle size={18} className={showSutranPopup ? 'animate-pulse' : ''} />
+                            <AlertTriangle size={18} />
                             {sutranNotifications.length > 0 && (
-                                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-rose-600 text-white text-[9px] font-black rounded-full flex items-center justify-center shadow-lg border-2 border-white">
+                                <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-white bg-rose-600 px-1 text-[9px] font-bold text-white shadow-sm">
                                     {sutranNotifications.length}
                                 </span>
                             )}
                         </button>
+
                         {showSutranPopup && (
-                            <div className="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden z-[200] animate-in fade-in zoom-in-95 duration-200 origin-top-right">
-                                <div className="p-4 border-b border-gray-100 bg-[#001529] text-white">
+                            <NavbarDropdown
+                                id="sutran-navbar-dropdown"
+                                ariaLabel="Visitas SUTRAN"
+                                title="Visitas SUTRAN"
+                                subtitle={
+                                    sutranLoading
+                                        ? 'Cargando visitas...'
+                                        : sutranError
+                                            ? 'No se pudieron cargar las visitas'
+                                            : sutranNotifications.length > 0
+                                                ? `${sutranNotifications.length} visitas en seguimiento`
+                                                : 'Sin visitas pendientes'
+                                }
+                                icon={<AlertTriangle size={18} />}
+                                actions={sutranNotifications.length > 0 ? (
+                                    <span className="rounded-full bg-white/15 px-2 py-1 text-[10px] font-bold">
+                                        {sutranNotifications.length}
+                                    </span>
+                                ) : undefined}
+                            >
 
-                                    <div className="flex items-center gap-3">
-                                        <div className="p-2 bg-white/20 rounded-lg">
-                                            <AlertTriangle size={20} />
+                                <div className="min-h-0 flex-1 overflow-y-auto">
+                                    {sutranLoading ? (
+                                        <div className="flex flex-col items-center gap-3 p-8 text-center">
+                                            <Loader size={24} color1="rgba(0,40,85,0.15)" color2="#002855" />
+                                            <p className="text-xs font-medium text-slate-500">Cargando visitas...</p>
                                         </div>
-                                        <div>
-                                            <h4 className="font-bold text-sm">Visitas SUTRAN</h4>
-                                            <p className="text-[10px] opacity-80">Próximas visitas programadas</p>
+                                    ) : sutranError ? (
+                                        <div className="flex flex-col items-center p-8 text-center">
+                                            <AlertTriangle size={30} className="mb-3 text-rose-300" />
+                                            <p className="text-sm font-semibold text-slate-700">No se pudieron cargar las visitas</p>
+                                            <button
+                                                type="button"
+                                                onClick={() => setSutranRefreshKey(current => current + 1)}
+                                                className="mt-4 inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 transition-colors hover:bg-slate-50"
+                                            >
+                                                <RefreshCw size={13} /> Reintentar
+                                            </button>
                                         </div>
-                                    </div>
+                                    ) : sutranNotifications.length === 0 ? (
+                                        <div className="p-8 text-center">
+                                            <AlertTriangle size={30} className="mx-auto mb-3 text-slate-300" />
+                                            <p className="text-sm font-semibold text-slate-600">No hay visitas próximas</p>
+                                            <p className="mt-1 text-xs text-slate-400">No hay visitas pendientes en los próximos 30 días.</p>
+                                        </div>
+                                    ) : (
+                                        sutranNotifications.map(visit => (
+                                            <button
+                                                key={visit.id}
+                                                type="button"
+                                                onClick={() => {
+                                                    navigate('/sutran');
+                                                    setShowSutranPopup(false);
+                                                }}
+                                                className="w-full border-b border-gray-100 p-4 text-left transition-colors last:border-b-0 hover:bg-slate-50 focus:bg-slate-50 focus:outline-none"
+                                            >
+                                                <div className="flex items-start gap-3">
+                                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-orange-100 bg-orange-50 text-orange-600">
+                                                        <Calendar size={16} />
+                                                    </div>
+                                                    <div className="min-w-0 flex-1">
+                                                        <div className="flex items-start justify-between gap-2">
+                                                            <p className="truncate text-sm font-bold text-slate-900">{visit.location_name}</p>
+                                                            <span className={`shrink-0 rounded-full px-2 py-0.5 text-[9px] font-bold ${visit.status === 'in_progress' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700'}`}>
+                                                                {visit.status === 'in_progress' ? 'En progreso' : 'Pendiente'}
+                                                            </span>
+                                                        </div>
+                                                        <p className="mt-1 flex items-center gap-1 truncate text-[11px] text-slate-500">
+                                                            <UserIcon size={12} className="shrink-0" />
+                                                            {visit.inspector_name || 'Por asignar'}
+                                                        </p>
+                                                        <div className="mt-2 flex items-center justify-between gap-2">
+                                                            <span className="flex items-center gap-1 text-[11px] font-semibold text-slate-600">
+                                                                <MapPin size={12} className="text-orange-500" />
+                                                                {formatVisitDate(visit.visit_date)}
+                                                            </span>
+                                                            <span className="flex items-center gap-1 text-[11px] font-bold text-orange-600">
+                                                                {getDaysRemaining(visit.visit_date)}
+                                                                <ChevronRight size={12} />
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </button>
+                                        ))
+                                    )}
                                 </div>
-                                <div className="p-4 space-y-3 max-h-96 overflow-y-auto"> {sutranNotifications.length > 0 ? (sutranNotifications.map((visit) => (
-                                    <div
-                                        key={visit.id}
-                                        onClick={() => { navigate('/sutran'); setShowSutranPopup(false); }}
-                                        className="p-3 bg-orange-50 rounded-lg border border-orange-100 hover:bg-orange-100 transition-colors cursor-pointer"
-                                    >
-                                        <div className="flex items-start justify-between mb-2">
-                                            <div className="flex-1">
-                                                <p className="text-xs font-bold text-gray-900 mb-1">{visit.location_name}</p>
-                                                <p className="text-[10px] text-gray-600">Inspector: {visit.inspector_name}</p>
-                                            </div>
 
-                                            <span className="text-[14px] font-semibold text-slate-800">
-                                                {visit.status === 'pending' ? 'Pendiente' : visit.status === 'in_progress' ? 'En Progreso' : 'Completada'}
-                                            </span>
-                                        </div>
-
-                                        <div className="flex items-center gap-2">
-
-                                            <Calendar size={12} className="text-orange-600" />
-
-                                            <span className="text-xs font-bold text-orange-700">
-
-                                                {new Date(String(visit.visit_date).includes('T') ? String(visit.visit_date) : `${visit.visit_date}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}
-
-                                            </span>
-
-                                            <span className="text-[10px] text-gray-500">•</span>
-
-                                            <span className="text-[10px] font-medium text-gray-600">{getDaysRemaining(visit.visit_date)}</span>
-
-                                        </div>
-
-                                    </div>
-
-                                ))
-
-                                ) : (
-
-                                    <div className="text-center py-6">
-
-                                        <AlertTriangle size={32} className="text-gray-300 mx-auto mb-2" />
-
-                                        <p className="text-sm text-gray-500">No hay visitas próximas</p>
-
-                                        <p className="text-xs text-gray-400 mt-1">en los próximos 30 días</p>
-
-                                    </div>
-
-                                )}
-
-                                </div>
-
-
-
-                                <div className="p-2 bg-gray-50 border-t border-gray-100">
-
+                                <div className="shrink-0 border-t border-gray-100 bg-gray-50 p-3">
                                     <button
-
-                                        onClick={() => { navigate('/sutran'); setShowSutranPopup(false); }}
-
-                                        className="w-full py-2 text-[10px] font-bold text-orange-600 hover:bg-orange-50 rounded-lg transition-colors flex items-center justify-center gap-2"
-
+                                        type="button"
+                                        onClick={() => {
+                                            navigate('/sutran');
+                                            setShowSutranPopup(false);
+                                        }}
+                                        className="flex w-full items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold text-orange-600 transition-colors hover:bg-orange-50"
                                     >
-
-                                        Ver Todas las Visitas
-
-                                        <ChevronRight size={12} />
-
+                                        Ver todas las visitas <ChevronRight size={13} />
                                     </button>
-
                                 </div>
-
-                            </div>
-
+                            </NavbarDropdown>
                         )}
-
                     </div>
 
 
@@ -637,7 +698,7 @@ export default function TopHeader({ onMobileMenuClick, sidebarCollapsed }: TopHe
 
                                 <div className="absolute right-0 mt-2 w-96 bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-200 origin-top-right">
 
-                                    <div className="p-4 border-b border-gray-100 bg-[#001529] text-white">
+                                    <div className="shrink-0 p-4 border-b border-gray-100 bg-[#001529] text-white">
 
                                         <div className="flex items-center gap-3">
 
@@ -714,13 +775,14 @@ export default function TopHeader({ onMobileMenuClick, sidebarCollapsed }: TopHe
 
 
                     {/* User Info - Estilo Moderno */}
-                    <div className="hidden lg:flex flex-col items-end gap-0.5 mr-4 leading-tight">
-                        <span className="text-[11px] font-black text-slate-800 tracking-tight">
+                    <div className="hidden lg:flex min-w-0 max-w-[220px] flex-col items-end gap-1 mr-4 font-sans leading-tight">
+                        <span className="w-full truncate text-[13px] font-bold text-slate-900" title={user?.full_name}>
                             {user?.full_name}
                         </span>
                         {userLocation && (
-                            <span className="text-[9px] font-bold text-blue-600/70 tracking-widest flex items-center gap-1">
-                                <MapPin size={8} /> {userLocation}
+                            <span className="flex w-full items-center justify-end gap-1 text-[11px] font-semibold text-slate-600" title={userLocation}>
+                                <MapPin size={11} className="shrink-0 text-blue-600" />
+                                <span className="truncate">{userLocation}</span>
                             </span>
                         )}
                     </div>
@@ -730,12 +792,23 @@ export default function TopHeader({ onMobileMenuClick, sidebarCollapsed }: TopHe
                     {/* User Profile Settings - Premium Trigger */}
                     <div className="relative" ref={settingsRef}>
                         <button
-                            onClick={() => setShowUserSettings(!showUserSettings)}
+                            type="button"
+                            onClick={() => {
+                                setShowNotifications(false);
+                                setShowSutranPopup(false);
+                                setShowUserSettings(!showUserSettings);
+                            }}
                             className={`
-                              flex items-center gap-2 p-1 rounded-xl transition-all duration-300
-                              ${showUserSettings ? 'bg-blue-50 border-blue-200 shadow-sm' : 'hover:bg-slate-50 border-transparent'}
-                              border
+                              group flex h-10 items-center gap-2 rounded-xl border px-1.5 transition-all duration-300
+                              ${showUserSettings
+                                    ? 'border-orange-500 bg-orange-500 text-white shadow-lg shadow-orange-200'
+                                    : 'border-transparent bg-slate-100/80 text-slate-600 hover:border-orange-200 hover:bg-orange-50 hover:text-orange-600'}
                             `}
+                            title="Mi perfil"
+                            aria-label="Mi perfil"
+                            aria-expanded={showUserSettings}
+                            aria-haspopup="dialog"
+                            aria-controls="profile-navbar-dropdown"
                         >
                             <div className="relative">
                                 <div className="w-8 h-8 bg-gradient-to-br from-slate-800 to-slate-900 rounded-lg flex items-center justify-center text-[11px] font-black text-white shadow-md border border-white/10 uppercase overflow-hidden">
@@ -747,16 +820,21 @@ export default function TopHeader({ onMobileMenuClick, sidebarCollapsed }: TopHe
                                 </div>
                                 <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-500 border-2 border-white rounded-full shadow-sm" />
                             </div>
-                            <Settings size={18} className={`text-slate-400 transition-transform duration-500 ${showUserSettings ? 'rotate-180 text-blue-600' : ''}`} />
+                            <Settings size={18} className={`transition-transform duration-500 ${showUserSettings ? 'rotate-180 text-white' : 'text-slate-400 group-hover:text-orange-600'}`} />
                         </button>
 
 
 
                         {showUserSettings && (
 
-                            <div className="absolute right-0 mt-2 w-72 bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden text-gray-800 animate-in fade-in zoom-in-95 duration-200 origin-top-right">
+                            <div
+                                id="profile-navbar-dropdown"
+                                role="dialog"
+                                aria-label="Mi perfil"
+                                className="fixed inset-x-4 top-14 z-50 flex max-h-[calc(100dvh-4.5rem)] flex-col overflow-hidden rounded-xl border border-gray-100 bg-white font-sans text-gray-800 shadow-2xl animate-in fade-in zoom-in-95 duration-200 sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-96"
+                            >
 
-                                <div className="p-4 border-b border-gray-100 bg-[#001529] text-white">
+                                <div className="shrink-0 p-4 border-b border-gray-100 bg-[#001529] text-white">
 
                                     <div className="flex items-center gap-3">
 
@@ -778,7 +856,7 @@ export default function TopHeader({ onMobileMenuClick, sidebarCollapsed }: TopHe
 
                                             <h4 className="font-bold text-sm truncate">{user?.full_name}</h4>
 
-                                            <p className="text-[10px] opacity-80 truncate tracking-widest">{user?.role}</p>
+                                            <p className="text-[10px] capitalize opacity-80 truncate tracking-widest">Rol: {user?.role?.replace(/_/g, ' ')}</p>
 
                                         </div>
 
@@ -788,7 +866,7 @@ export default function TopHeader({ onMobileMenuClick, sidebarCollapsed }: TopHe
 
 
 
-                                <div className="p-4 space-y-4">
+                                <div className="min-h-0 flex-1 overflow-y-auto p-4 space-y-4">
 
                                     <h3 className="text-[12px] font-black text-[#002855] tracking-widest">Mi Perfil</h3>
 
@@ -858,35 +936,23 @@ export default function TopHeader({ onMobileMenuClick, sidebarCollapsed }: TopHe
 
                                             disabled={isSaving}
 
-                                            className="w-full bg-[#002855] text-white py-2.5 rounded-lg text-xs font-black tracking-widest hover:bg-[#003d80] transition-all flex items-center justify-center gap-2 shadow-md shadow-blue-900/10 disabled:opacity-50"
-
+                                            className="w-full bg-[#002855] text-white py-2.5 rounded-lg text-xs font-black tracking-widest hover:bg-[#003d80] transition-all flex items-center justify-center gap-2 shadow-blue-900/10 disabled:opacity-50"
                                         >
-
                                             {isSaving ? (
-
                                                 <Loader size={16} color1="rgba(255,255,255,0.3)" color2="#ffffff" />
-
                                             ) : (
-
                                                 <>
-
                                                     <Check size={14} />
-
                                                     Actualizar Perfil
-
                                                 </>
-
                                             )}
-
                                         </button>
-
                                     </div>
-
                                 </div>
 
 
 
-                                <div className="p-2 bg-gray-50 border-t border-gray-100">
+                                <div className="shrink-0 p-2 bg-gray-50 border-t border-gray-100">
 
                                     <button
 
@@ -904,7 +970,7 @@ export default function TopHeader({ onMobileMenuClick, sidebarCollapsed }: TopHe
 
                                 </div>
 
-                                <div className="py-2 text-center bg-gray-50 border-t border-gray-100">
+                                <div className="shrink-0 py-2 text-center bg-gray-50 border-t border-gray-100">
 
                                     <p className="text-[7px] font-bold text-gray-300 uppercase tracking-[2px]">
 

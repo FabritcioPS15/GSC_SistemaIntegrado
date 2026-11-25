@@ -413,7 +413,7 @@ export default function MTCAccesos() {
                       <div className="mt-2 space-y-1">
                         <a href={acceso.url} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} className="text-[11px] font-semibold text-blue-600 truncate block hover:underline">{acceso.url}</a>
                         {acceso.username ? (
-                          <p className="text-[10px] font-mono font-semibold text-slate-600">{acceso.username} · {acceso.password ? '••••••••' : 'Sin contraseña'}</p>
+                          <p className="text-[10px] tabular-nums font-semibold text-slate-600">{acceso.username} · {acceso.password ? '••••••••' : 'Sin contraseña'}</p>
                         ) : (
                           <p className="text-[10px] text-slate-400 italic">Sin credenciales</p>
                         )}
@@ -469,7 +469,7 @@ export default function MTCAccesos() {
                           <TableCell>
                             {acceso.username ? (
                               <div className="flex flex-col">
-                                <TableCellPrimary className="font-mono">{acceso.username}</TableCellPrimary>
+                                <TableCellPrimary className="tabular-nums">{acceso.username}</TableCellPrimary>
                                 <TableCellSecondary>{acceso.password ? '••••••••' : 'Sin contraseña'}</TableCellSecondary>
                               </div>
                             ) : <span className="text-slate-300 italic text-xs">Sin credenciales</span>}
@@ -576,7 +576,7 @@ export default function MTCAccesos() {
                                     {copiedItems[`username-${acceso.id}`] ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
                                   </button>
                                 </div>
-                                <p className="text-sm text-blue-900 font-semibold tracking-tight font-mono">{acceso.username}</p>
+                                <p className="text-sm text-blue-900 font-semibold tracking-tight tabular-nums">{acceso.username}</p>
                               </div>
                               {acceso.password && (
                                 <div className="bg-blue-50/30 p-4 rounded-xl border border-blue-100/30">
@@ -591,7 +591,7 @@ export default function MTCAccesos() {
                                       </button>
                                     </div>
                                   </div>
-                                  <p className="text-sm text-blue-900 font-semibold tracking-widest font-mono">{showPasswords[acceso.id] ? acceso.password : '••••••••'}</p>
+                                  <p className="text-sm text-blue-900 font-semibold tracking-widest tabular-nums">{showPasswords[acceso.id] ? acceso.password : '••••••••'}</p>
                                 </div>
                               )}
                             </div>
@@ -689,7 +689,7 @@ export default function MTCAccesos() {
                                 href={viewingAcceso.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-[11px] font-mono text-blue-600 hover:text-blue-800 flex items-center gap-1 break-all mt-0.5"
+                                className="text-[11px] tabular-nums text-blue-600 hover:text-blue-800 flex items-center gap-1 break-all mt-0.5"
                               >
                                 {viewingAcceso.url} <ExternalLink size={12} className="shrink-0" />
                               </a>
@@ -708,13 +708,13 @@ export default function MTCAccesos() {
                         <div className="space-y-1.5">
                           <div>
                             <span className="text-[9px] text-slate-400 uppercase font-semibold">Usuario</span>
-                            <p className="text-[11px] font-mono text-slate-700">{viewingAcceso.username || 'N/A'}</p>
+                            <p className="text-[11px] tabular-nums text-slate-700">{viewingAcceso.username || 'N/A'}</p>
                           </div>
                           <div>
                             <span className="text-[9px] text-slate-400 uppercase font-semibold">Contraseña</span>
                             {viewingAcceso.password ? (
                               <div className="flex items-center gap-2 mt-0.5">
-                                <span className="text-[11px] font-mono text-slate-700 tracking-wider">
+                                <span className="text-[11px] tabular-nums text-slate-700 tracking-wider">
                                   {showPasswords[viewingAcceso.id] ? viewingAcceso.password : '••••••••'}
                                 </span>
                                 <button
