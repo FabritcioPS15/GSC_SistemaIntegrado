@@ -60,8 +60,8 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      canvg: fileURLToPath(new URL('./src/shared/stubs/canvg.ts', import.meta.url)),
-      html2canvas: fileURLToPath(new URL('./src/shared/stubs/html2canvas.ts', import.meta.url)),
+      canvg: fileURLToPath(new URL('./src/compartido/simuladores/canvg.ts', import.meta.url)),
+      html2canvas: fileURLToPath(new URL('./src/compartido/simuladores/html2canvas.ts', import.meta.url)),
     },
   },
 });
