@@ -74,19 +74,20 @@ export function useChatNotifications() {
     };
     document.addEventListener('click', unlockAudio);
 
-    // Mantener actualizado el caché de tickets si me asignan a uno nuevo o creo uno
-    const ticketSub = supabase
-        .channel('my-tickets-sync')
-        .on('postgres_changes', {
-            event: '*',
-            schema: 'public',
-            table: 'tickets'
-        }, (payload) => {
-            const t = payload.new as any;
-            if (t && (t.requester_id === user.id || t.assigned_to === user.id)) {
-                myTicketIds.add(t.id);
-            }
-        }).subscribe();
+    // Mantener actualizado el caché de tickets propios: antes era un canal
+    // realtime sobre TODA la tabla tickets (broadcast a todos los usuarios).
+    // Ahora se refresca cada 60s con una consulta ligera de solo IDs.
+    const refreshMyTickets = async () => {
+        const { data } = await supabase
+            .from('tickets')
+            .select('id')
+            .or(`requester_id.eq.${user.id},assigned_to.eq.${user.id}`);
+        if (data) {
+            myTicketIds.clear();
+            data.forEach(t => myTicketIds.add(t.id));
+        }
+    };
+    const ticketSyncInterval = setInterval(refreshMyTickets, 60000);
 
     const subscription = supabase
       .channel('global-chat-notifications')
@@ -139,7 +140,7 @@ export function useChatNotifications() {
 
     return () => {
       supabase.removeChannel(subscription);
-      supabase.removeChannel(ticketSub);
+      clearInterval(ticketSyncInterval);
       document.removeEventListener('click', unlockAudio);
     };
   }, [user?.id]);

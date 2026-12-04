@@ -1,7 +1,8 @@
 import { useState, useMemo, useEffect } from 'react';
 import { supabase } from '../servicios/supabase';
-import { Location, BUSINESS_TYPE_LABELS, BusinessType } from '../tipos/inventario.tipos.ts';
+import { Location } from '../tipos/inventario.tipos.ts';
 import { FilterDef } from '../componentes/interfaz/BarraFiltros';
+import { rubroOptionsFromLocations } from '../utilidades/utilidadesFiltros';
 import { Filter, MapPin } from 'lucide-react';
 
 export interface UseLocationFiltersOptions {
@@ -100,10 +101,7 @@ export function useLocationFilters(options: UseLocationFiltersOptions = {}) {
       icon: Filter,
       iconClassName: 'text-blue-500',
       wrapperClassName: 'md:min-w-[220px]',
-      options: Object.entries(BUSINESS_TYPE_LABELS).map(([value, label]) => ({
-        value,
-        label,
-      })),
+      options: rubroOptionsFromLocations(locations),
     },
     {
       key: 'location',

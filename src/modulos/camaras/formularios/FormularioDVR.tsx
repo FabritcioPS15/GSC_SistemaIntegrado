@@ -4,6 +4,7 @@ import { supabase } from '../../../compartido/servicios/supabase';
 import MultiStepForm from '../../../compartido/componentes/formularios/FormularioMultipaso';
 import { FormField, FormInput, FormSelect, FormTextarea } from '../../../compartido/componentes/formularios/FormularioBase';
 import { useNotify } from '../../../compartido/ganchos/useNotificar';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
 
 interface DVRFormProps {
   editDVR?: any;
@@ -13,6 +14,7 @@ interface DVRFormProps {
 
 export default function DVRForm({ editDVR, onClose, onSave }: DVRFormProps) {
   const { success: notifySuccess } = useNotify();
+  const allowedLocations = useAllowedLocations();
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [locations, setLocations] = useState<any[]>([]);
@@ -81,10 +83,18 @@ export default function DVRForm({ editDVR, onClose, onSave }: DVRFormProps) {
 
   const fetchLocations = async () => {
     try {
-      const { data, error } = await supabase
+      if (allowedLocations !== null && allowedLocations.length === 0) {
+        setLocations([]);
+        return;
+      }
+      let query = supabase
         .from('locations')
         .select('*')
         .order('name');
+      if (allowedLocations !== null && allowedLocations.length > 0) {
+        query = query.in('id', allowedLocations);
+      }
+      const { data, error } = await query;
 
       if (!error && data) {
         setLocations(data);

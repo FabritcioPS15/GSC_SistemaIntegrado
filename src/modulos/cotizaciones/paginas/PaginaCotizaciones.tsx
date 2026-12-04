@@ -50,15 +50,13 @@ export default function QuotationsPage() {
   useEffect(() => {
     fetchData();
 
-    const channel = supabase
-      .channel('quotations-changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'quotations' }, () => {
-        fetchData();
-      })
-      .subscribe();
+    // Refresco al recuperar el foco (antes: canal realtime 'quotations-changes'
+    // que reenviaba cada cambio de cotizaciones a todos los usuarios).
+    const onFocus = () => { void fetchData(); };
+    window.addEventListener('focus', onFocus);
 
     return () => {
-      supabase.removeChannel(channel);
+      window.removeEventListener('focus', onFocus);
     };
   }, []);
 
@@ -236,11 +234,11 @@ export default function QuotationsPage() {
                 <Table>
                   <TableHeader>
                     <tr>
-                      <TableHead><span className="text-[11px] font-black text-[#002855] uppercase tracking-[0.2em]">N°</span></TableHead>
-                      <TableHead><span className="text-[11px] font-black text-[#002855] uppercase tracking-[0.2em]">Título / Cliente</span></TableHead>
-                      <TableHead><span className="text-[11px] font-black text-[#002855] uppercase tracking-[0.2em]">Total</span></TableHead>
-                      <TableHead><span className="text-[11px] font-black text-[#002855] uppercase tracking-[0.2em]">Estado</span></TableHead>
-                      <TableHead className="text-right"><span className="text-[11px] font-black text-[#002855] uppercase tracking-[0.2em]">Acciones</span></TableHead>
+                      <TableHead>N°</TableHead>
+                      <TableHead>Título / Cliente</TableHead>
+                      <TableHead>Total</TableHead>
+                      <TableHead>Estado</TableHead>
+                      <TableHead className="text-right">Acciones</TableHead>
                     </tr>
                   </TableHeader>
                   <TableBody>
@@ -371,12 +369,12 @@ export default function QuotationsPage() {
                 <DetailModalSection title="Items" className="col-span-full">
                   <div className="bg-white border border-slate-200">
                     <table className="gsc-table w-full text-left">
-                      <thead className="bg-[#002855] text-white">
+                      <thead className="bg-slate-50 border-b border-slate-200">
                         <tr>
-                          <th className="px-4 py-2 text-[9px] font-normal uppercase tracking-widest">Descripción</th>
-                          <th className="px-4 py-2 text-[9px] font-normal uppercase tracking-widest text-center">Cant.</th>
-                          <th className="px-4 py-2 text-[9px] font-normal uppercase tracking-widest text-right">P. Unit.</th>
-                          <th className="px-4 py-2 text-[9px] font-normal uppercase tracking-widest text-right">Total</th>
+                          <th className="px-4 py-2 text-[11px] font-bold text-black uppercase tracking-[0.14em]">Descripción</th>
+                          <th className="px-4 py-2 text-[11px] font-bold text-black uppercase tracking-[0.14em] text-center">Cant.</th>
+                          <th className="px-4 py-2 text-[11px] font-bold text-black uppercase tracking-[0.14em] text-right">P. Unit.</th>
+                          <th className="px-4 py-2 text-[11px] font-bold text-black uppercase tracking-[0.14em] text-right">Total</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">

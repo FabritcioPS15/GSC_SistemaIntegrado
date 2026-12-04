@@ -264,21 +264,11 @@ export default function Companies() {
                           <input type="checkbox" checked={paginatedData.length > 0 && selectedIds.length === paginatedData.length} onChange={toggleSelectAll} className="w-4 h-4 rounded border-slate-300 text-[#002855] focus:ring-[#002855]/30 cursor-pointer" />
                         </TableHead>
                       )}
-                      <TableHead>
-                        <span className="text-[12px] font-medium text-[#002855] tracking-[0.15em]">Unidad de Negocio</span>
-                      </TableHead>
-                      <TableHead>
-                        <span className="text-[12px] font-medium text-[#002855] tracking-[0.15em]">RUC</span>
-                      </TableHead>
-                      <TableHead>
-                        <span className="text-[12px] font-medium text-[#002855] tracking-[0.15em]">Contacto</span>
-                      </TableHead>
-                      <TableHead>
-                        <span className="text-[12px] font-medium text-[#002855] tracking-[0.15em]">Estado</span>
-                      </TableHead>
-                      <TableHead className="text-center">
-                        <span className="text-[12px] font-medium text-[#002855] tracking-[0.15em]">Acciones</span>
-                      </TableHead>
+                      <TableHead>Unidad de Negocio</TableHead>
+                      <TableHead>RUC</TableHead>
+                      <TableHead>Contacto</TableHead>
+                      <TableHead>Estado</TableHead>
+                      <TableHead className="text-center">Acciones</TableHead>
                     </tr>
                   </TableHeader>
                   <TableBody>

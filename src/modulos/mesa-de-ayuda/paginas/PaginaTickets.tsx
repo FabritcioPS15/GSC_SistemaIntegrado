@@ -8,6 +8,7 @@ import { FaFilePdf } from "react-icons/fa6";
 import { RiFileExcel2Fill } from "react-icons/ri";
 import { supabase } from '../../../compartido/servicios/supabase';
 import { useAuth } from '../../../aplicacion/proveedores/ContextoAutenticacion';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import TicketForm from '../formularios/FormularioTicket';
@@ -113,6 +114,7 @@ function complexityReportLabel(ticket: any): string {
 
 export default function Tickets() {
     const { user } = useAuth();
+    const allowedLocations = useAllowedLocations();
     const { view } = useParams(); // Vista activa desde la URL: dashboard, mine, reports
     const navigate = useNavigate();
 
@@ -147,47 +149,17 @@ export default function Tickets() {
         }
     }, [view, navigate]);
 
-    // Carga inicial de tickets y suscripción a cambios en tiempo real
-    // - INSERT: agrega nuevo ticket al inicio de la lista
-    // - UPDATE: actualiza ticket existente en el estado local
-    // - DELETE: elimina ticket de la lista
+    // Carga inicial de tickets y refresco al recuperar el foco de la ventana.
+    // Antes había un canal realtime 'tickets_realtime' que mantenía una
+    // suscripción postgres_changes por usuario conectado (alto egress).
     useEffect(() => {
         fetchTickets();
 
-        const channel = supabase
-            .channel('tickets_realtime')
-            .on('postgres_changes', {
-                event: '*',
-                schema: 'public',
-                table: 'tickets'
-            }, async (payload) => {
-                if (payload.eventType === 'INSERT') {
-                    // For inserts, we fetch the single new ticket with its relations
-                    const { data } = await supabase
-                        .from('tickets')
-                        .select(`*, requester:requester_id(full_name, avatar_url), attendant:assigned_to(full_name, avatar_url), locations(name), ticket_assignments(user_id)`)
-                        .eq('id', (payload.new as any).id)
-                        .single();
-
-                    if (data) {
-                        setTickets(prev => [data, ...prev]);
-                    }
-                } else if (payload.eventType === 'UPDATE') {
-                    // For updates, we can update the local state if it's just a status/field change
-                    // But some changes might need new relation data (e.g. assigned_to changed)
-                    // For now, let's update the ticket in state
-                    setTickets(prev => prev.map(t => t.id === payload.new.id ? { ...t, ...payload.new } : t));
-
-                    // If assigned_to or requester_id changed, we might want to refresh relations
-                    // but most updates are status changes.
-                } else if (payload.eventType === 'DELETE') {
-                    setTickets(prev => prev.filter(t => t.id !== payload.old.id));
-                }
-            })
-            .subscribe();
+        const onFocus = () => { void fetchTickets(); };
+        window.addEventListener('focus', onFocus);
 
         return () => {
-            supabase.removeChannel(channel);
+            window.removeEventListener('focus', onFocus);
         };
     }, []);
 
@@ -253,7 +225,11 @@ export default function Tickets() {
     // Esta función se llama al montar el componente y cuando hay cambios en tiempo real
     const fetchTickets = async () => {
         try {
-            const { data, error } = await supabase
+            if (allowedLocations !== null && allowedLocations.length === 0) {
+                setTickets([]);
+                return;
+            }
+            let query = supabase
                 .from('tickets')
                 .select(`
                     *,
@@ -261,8 +237,11 @@ export default function Tickets() {
                     attendant:assigned_to(full_name, avatar_url),
                     locations(name),
                     ticket_assignments(user_id)
-                `)
-                .order('created_at', { ascending: false });
+                `);
+
+            if (allowedLocations !== null) query = query.in('location_id', allowedLocations);
+
+            const { data, error } = await query.order('created_at', { ascending: false });
             if (error) throw error;
             setTickets(data || []);
         } catch (e) {

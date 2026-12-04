@@ -37,7 +37,7 @@ export default function DetailModal({
   return (
     <ModalOverlay onClose={onClose} closeOnBackdrop={closeOnBackdrop} style={overlayStyle}>
       <div
-        className={`bg-white border border-slate-200 shadow-2xl w-full min-w-0 ${maxWidthClass[maxWidth]} sm:max-h-[min(92vh,calc(100dvh-3.5rem-1.5rem))] max-h-full flex flex-col overflow-hidden animate-in zoom-in-95 duration-300 mx-auto sm:rounded-sm`}
+        className={`bg-white border border-slate-200 shadow-2xl w-full min-w-0 ${maxWidthClass[maxWidth]} sm:max-h-[min(80vh,calc(100dvh-3.5rem-1rem))] max-h-full flex flex-col overflow-hidden animate-in zoom-in-95 duration-300 mx-auto sm:rounded-sm`}
         onClick={(e) => e.stopPropagation()}
       >
         {children}
@@ -254,10 +254,7 @@ export function StandardModalFooter({
           {editLabel}
         </button>
       )}
-      <div className="hidden sm:flex items-center gap-2 order-2 sm:order-1 mr-auto">
-        <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-        <span className="text-[10px] font-normal text-slate-400 uppercase tracking-widest">Sistema GS</span>
-      </div>
+      <div className="hidden sm:block order-2 sm:order-1 mr-auto" />
     </DetailModalFooter>
   );
 }

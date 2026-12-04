@@ -29,6 +29,55 @@ export async function generarQRDataUrl(texto: string, opciones?: GenerarQROption
   }
 }
 
+const cacheLogos = new Map<string, Promise<string>>();
+
+/**
+ * Carga una imagen pública como base64 (con caché) para incrustarla en canvas/impresión.
+ */
+export function obtenerImagenBase64(ruta: string): Promise<string> {
+  if (!cacheLogos.has(ruta)) {
+    cacheLogos.set(ruta, fetch(ruta)
+      .then(r => r.blob())
+      .then(blob => new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result as string);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      })));
+  }
+  return cacheLogos.get(ruta)!;
+}
+
+/**
+ * Construye la URL de escaneo del activo incluyendo datos de validación
+ * (código, nombre, marca/modelo, serie y sede) como query params.
+ * La ficha sigue abriendo normal y los lectores extraen el ID de la ruta.
+ */
+export function generarUrlEscaneoActivo(asset: {
+  id: string;
+  codigo_patrimonial?: string;
+  codigo_unico?: string;
+  nombre?: string;
+  item?: string;
+  descripcion?: string;
+  brand?: string;
+  model?: string;
+  serial_number?: string;
+  locations?: { name?: string };
+}): string {
+  const params = new URLSearchParams();
+  const codigo = asset.codigo_patrimonial || asset.codigo_unico;
+  if (codigo) params.set('cod', codigo);
+  const nombre = asset.nombre || asset.item || asset.descripcion;
+  if (nombre) params.set('nom', nombre);
+  const marcaModelo = [asset.brand, asset.model].filter(Boolean).join(' ');
+  if (marcaModelo) params.set('mm', marcaModelo);
+  if (asset.serial_number) params.set('ser', asset.serial_number);
+  if (asset.locations?.name) params.set('sed', asset.locations.name);
+  const qs = params.toString();
+  return `${window.location.origin}/inventory/activo/${asset.id}${qs ? `?${qs}` : ''}`;
+}
+
 /**
  * Imprime una etiqueta patrimonial profesional para un activo.
  */
@@ -50,10 +99,11 @@ export async function imprimirEtiquetaActivo(asset: {
   const serie = asset.serial_number || 'S/N';
   const sede = asset.locations?.name || 'GSC INTEGRADO';
 
-  const scanUrl = `${window.location.origin}/inventory/activo/${asset.id}`;
-  const qrDataUrl = await generarQRDataUrl(scanUrl, { width: 300, margin: 1 });
+  const scanUrl = generarUrlEscaneoActivo(asset);
+  const qrDataUrl = await generarQRDataUrl(scanUrl, { width: 300, margin: 1, color: { dark: '#002855' } });
+  const logoBase64 = await obtenerImagenBase64('/logo-en-blanco.png').catch(() => '');
 
-  const printWindow = window.open('', '_blank', 'width=600,height=400');
+  const printWindow = window.open('', '_blank', 'width=680,height=520');
   if (!printWindow) return;
 
   printWindow.document.write(`
@@ -67,17 +117,17 @@ export async function imprimirEtiquetaActivo(asset: {
           size: 80mm 50mm;
           margin: 0;
         }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; padding: 0; }
         body {
-          margin: 0;
-          padding: 8px;
           font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
           color: #0f172a;
-          background: #ffffff;
-          box-sizing: border-box;
+          background: #e2e8f0;
+          min-height: 100vh;
           display: flex;
           justify-content: center;
           align-items: center;
-          height: 100vh;
+          padding: 24px;
         }
         .etiqueta {
           width: 76mm;
@@ -89,25 +139,31 @@ export async function imprimirEtiquetaActivo(asset: {
           display: flex;
           flex-direction: column;
           justify-content: space-between;
+          background: #ffffff;
+          box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18);
         }
         .header {
-          border-bottom: 1px solid #cbd5e1;
-          padding-bottom: 3px;
+          background: #002855;
+          border-radius: 3px;
+          padding: 3px 8px;
           display: flex;
           justify-content: space-between;
           align-items: center;
+          gap: 6px;
         }
-        .header .org {
-          font-size: 8pt;
-          font-weight: 800;
-          letter-spacing: 0.05em;
-          text-transform: uppercase;
-          color: #1e3a8a;
+        .header .logo {
+          height: 5.5mm;
+          width: auto;
+          object-fit: contain;
+          flex-shrink: 0;
         }
         .header .sede {
           font-size: 6.5pt;
-          color: #64748b;
-          font-weight: 600;
+          color: rgba(255, 255, 255, 0.85);
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.03em;
+          text-align: right;
         }
         .content {
           display: flex;
@@ -172,8 +228,22 @@ export async function imprimirEtiquetaActivo(asset: {
           text-transform: uppercase;
         }
         @media print {
+          @page {
+            size: 80mm 50mm;
+            margin: 0;
+          }
+          html, body {
+            background: #ffffff;
+            min-height: 0;
+            padding: 0;
+          }
           body {
-            height: auto;
+            display: block;
+          }
+          .etiqueta {
+            box-shadow: none;
+            margin: 0;
+            border-radius: 0;
           }
         }
       </style>
@@ -181,7 +251,7 @@ export async function imprimirEtiquetaActivo(asset: {
     <body>
       <div class="etiqueta">
         <div class="header">
-          <span class="org">CONTROL PATRIMONIAL</span>
+          ${logoBase64 ? `<img class="logo" src="${logoBase64}" alt="Logo" />` : ''}
           <span class="sede">${sede}</span>
         </div>
         <div class="content">

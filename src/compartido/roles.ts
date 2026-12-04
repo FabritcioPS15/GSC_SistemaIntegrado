@@ -104,9 +104,11 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     'sent-view', 'sent-create', 'sent-edit',
     'sent-lima-view', 'sent-provincias-view',
 
-    'reports-view', 'vacations-view',
+    'reports-view', 'vacations-view', 'vacations-edit',
     'audit-view', 'audit-export', 'cvs-view',
-    'titulos-habilitantes-view',
+    'titulos-habilitantes-view', 'titulos-habilitantes-edit',
+    'planos-defensa-civil-view', 'planos-defensa-civil-edit',
+    'spare-parts-view',
   ],
 
   // Sistemas: Acceso completo a todo lo técnico y configuración
@@ -151,13 +153,14 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     'sent-view', 'sent-create', 'sent-edit',
     'sent-lima-view', 'sent-provincias-view',
 
-    'reports-view', 'vacations-view', 'settings-view',
+    'reports-view', 'vacations-view', 'vacations-edit', 'settings-view',
     'audit-view', 'audit-export', 'cvs-view',
-    'titulos-habilitantes-view',
-    'planos-defensa-civil-view',
+    'titulos-habilitantes-view', 'titulos-habilitantes-edit',
+    'planos-defensa-civil-view', 'planos-defensa-civil-edit',
+    'spare-parts-view',
   ],
 
-  // Supervisores: Acceso limitado (sin Usuarios, Sedes, Servidores, Painpoints, Enviados, Inventario y Mantenimiento)
+  // Supervisores: lo esencial en modo consulta (sin Usuarios, Sedes, Servidores, Enviados)
   supervisores: [
     'dashboard-view', 'dashboard-edit',
     'tickets-view', 'tickets-create', 'tickets-edit', 'tickets-delete',
@@ -168,12 +171,13 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     'cameras-view', 'cameras-edit',
     'cameras-revision-view', 'cameras-escuela-view', 'cameras-policlinico-view', 'cameras-circuito-view',
     'flota-vehicular-view', 'flota-vehicular-edit',
+    'inventory-view', 'maintenance-view', 'requests-view',
     'sutran-view', 'sutran-edit',
     'mtc-view', 'mtc-edit',
     'audit-view', 'audit-export', 'cvs-view',
   ],
 
-  // Administradores: Acceso limitado - solo visualización y gestión básica
+  // Administradores: Acceso amplio administrativo; títulos/planos solo en su sede
   administradores: [
     'dashboard-view',
     'tickets-view', 'tickets-create', 'tickets-edit',
@@ -190,7 +194,15 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     'maintenance-view', 'maintenance-create', 'maintenance-edit',
     'maintenance-pending-view', 'maintenance-in-progress-view', 'maintenance-completed-view',
     'titulos-habilitantes-view', 'titulos-habilitantes-edit',
+    'planos-defensa-civil-view', 'planos-defensa-civil-edit',
     'requests-view', 'requests-create', 'requests-edit',
+    'flota-vehicular-view', 'flota-vehicular-edit',
+    'quotations-view', 'quotations-edit',
+    'spare-parts-view', 'spare-parts-edit',
+    'reports-view',
+    'cvs-view', 'cvs-edit',
+    'vacations-view', 'vacations-edit',
+    'painpoint-view', 'painpoint-create', 'painpoint-edit',
   ],
 
   // Área Legal: Acceso a legal, flota, sutran, mtc, etc.
@@ -202,6 +214,7 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     'sutran-view', 'sutran-edit',
     'mtc-view', 'mtc-edit',
     'flota-vehicular-view', 'flota-vehicular-edit',
+    'inventory-view', 'cameras-view', 'maintenance-view', 'requests-view',
     'audit-view',
   ],
 
@@ -214,6 +227,7 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     'cameras-revision-view', 'cameras-escuela-view', 'cameras-policlinico-view', 'cameras-circuito-view',
     'flota-vehicular-view',
     'locations-view',
+    'inventory-view', 'maintenance-view', 'requests-view', 'reports-view',
   ],
 
   // Personalizado: sin accesos por defecto; se configura en "Roles y permisos"

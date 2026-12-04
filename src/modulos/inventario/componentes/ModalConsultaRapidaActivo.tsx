@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { AssetWithDetails } from '../../../compartido/servicios/supabase';
 import { getEstadoOperativoConfig, getCondicionFisicaConfig } from '../constantes/inventario.constantes.ts';
-import { imprimirEtiquetaActivo, generarQRDataUrl } from '../../../compartido/utilidades/utilidadesQR';
+import { imprimirEtiquetaActivo, generarQRDataUrl, generarUrlEscaneoActivo } from '../../../compartido/utilidades/utilidadesQR';
 
 interface ModalConsultaRapidaProps {
   asset: AssetWithDetails;
@@ -46,6 +46,8 @@ export default function ModalConsultaRapidaActivo({
   const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
   const [qrUrl, setQrUrl] = useState<string>('');
+  const [qrUrlLarge, setQrUrlLarge] = useState<string>('');
+  const [showQrModal, setShowQrModal] = useState(false);
 
   const codigo = asset.codigo_patrimonial || asset.codigo_unico || 'S/C';
   const nombre = asset.nombre || asset.item || asset.descripcion || `${asset.brand || ''} ${asset.model || ''}`.trim() || 'Activo Empresarial';
@@ -64,9 +66,16 @@ export default function ModalConsultaRapidaActivo({
   const condFis = getCondicionFisicaConfig(asset.condicion_fisica || asset.condicion);
 
   useEffect(() => {
-    const scanUrl = `${window.location.origin}/inventory/activo/${asset.id}`;
-    generarQRDataUrl(scanUrl, { width: 140, margin: 1 }).then(setQrUrl);
+    generarQRDataUrl(generarUrlEscaneoActivo(asset), { width: 140, margin: 1, color: { dark: '#002855' } }).then(setQrUrl);
   }, [asset.id]);
+
+  const handleOpenQrModal = async () => {
+    setShowQrModal(true);
+    if (!qrUrlLarge) {
+      const large = await generarQRDataUrl(generarUrlEscaneoActivo(asset), { width: 520, margin: 2, color: { dark: '#002855' } });
+      setQrUrlLarge(large);
+    }
+  };
 
   const handleCopyCode = async () => {
     try {
@@ -90,12 +99,12 @@ export default function ModalConsultaRapidaActivo({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200">
       <div 
-        className="bg-white w-full max-w-xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] animate-in zoom-in-95 duration-200"
+        className="bg-white w-full max-w-xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[80vh] animate-in zoom-in-95 duration-200"
         role="dialog"
         aria-modal="true"
       >
         {/* Cabecera estilizada */}
-        <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 p-4 sm:p-5 text-white relative">
+        <div className="bg-gradient-to-r from-[#001f3d] via-[#002855] to-[#0d3b6e] p-4 sm:p-5 text-white relative">
           <button
             onClick={onClose}
             className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-white/10 transition-colors"
@@ -105,12 +114,12 @@ export default function ModalConsultaRapidaActivo({
           </button>
 
           <div className="flex items-start gap-3.5 pr-8">
-            <div className="w-12 h-12 rounded-xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center text-blue-300 shrink-0 shadow-inner">
+            <div className="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center text-white shrink-0 shadow-inner">
               <Package size={24} />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-400/30">
+                <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-white/10 text-blue-100 border border-white/20">
                   {categoria}
                 </span>
                 <span className="text-[10px] text-slate-300">
@@ -122,7 +131,7 @@ export default function ModalConsultaRapidaActivo({
               </h3>
               <div className="flex items-center gap-2 mt-1">
                 <span className="text-xs font-mono font-bold text-blue-200 bg-white/10 px-2 py-0.5 rounded flex items-center gap-1.5">
-                  <Tag size={12} className="text-blue-300" />
+                  <Tag size={12} className="text-blue-200" />
                   {codigo}
                 </span>
                 <button
@@ -197,16 +206,21 @@ export default function ModalConsultaRapidaActivo({
             </div>
 
             {/* Código QR rápido */}
-            <div className="sm:col-span-3 flex flex-col items-center justify-center p-2 rounded-xl bg-slate-50 border border-slate-200/80">
+            <button
+              type="button"
+              onClick={handleOpenQrModal}
+              className="sm:col-span-3 flex flex-col items-center justify-center p-2 rounded-xl bg-[#002855]/5 border border-[#002855]/20 hover:bg-[#002855]/10 hover:border-[#002855]/40 transition-all cursor-zoom-in"
+              title="Ampliar código QR"
+            >
               {qrUrl ? (
                 <img src={qrUrl} alt="QR" className="w-20 h-20 object-contain rounded" />
               ) : (
                 <QrCode size={48} className="text-slate-300 animate-pulse" />
               )}
-              <span className="text-[9px] font-semibold text-slate-500 uppercase tracking-wider mt-1 text-center">
+              <span className="text-[9px] font-semibold text-[#002855] uppercase tracking-wider mt-1 text-center">
                 QR Patrimonial
               </span>
-            </div>
+            </button>
           </div>
 
           {/* Grilla de datos técnicos y ubicación */}
@@ -220,7 +234,7 @@ export default function ModalConsultaRapidaActivo({
 
             <div className="bg-slate-50/70 p-2.5 rounded-xl border border-slate-100">
               <span className="text-[10px] text-slate-400 font-semibold uppercase block mb-0.5 flex items-center gap-1">
-                <User size={11} className="text-blue-500" /> Responsable
+                <User size={11} className="text-[#002855]" /> Responsable
               </span>
               <p className="font-medium text-slate-800 truncate" title={responsable}>
                 {responsable}
@@ -255,7 +269,7 @@ export default function ModalConsultaRapidaActivo({
               <button
                 type="button"
                 onClick={handleVerFicha}
-                className="col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-all"
+                className="col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-[#002855] hover:bg-blue-900 text-white rounded-xl text-xs font-semibold shadow-sm transition-all"
               >
                 <ExternalLink size={14} />
                 Ver Ficha Completa
@@ -278,7 +292,7 @@ export default function ModalConsultaRapidaActivo({
                   onClick={() => { onClose(); onAsignar(asset); }}
                   className="flex items-center justify-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition-colors"
                 >
-                  <UserCheck size={14} className="text-blue-600" />
+                  <UserCheck size={14} className="text-[#002855]" />
                   Asignar
                 </button>
               )}
@@ -289,7 +303,7 @@ export default function ModalConsultaRapidaActivo({
                   onClick={() => { onClose(); onTransferir(asset); }}
                   className="flex items-center justify-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition-colors"
                 >
-                  <ArrowRightLeft size={14} className="text-indigo-600" />
+                  <ArrowRightLeft size={14} className="text-[#002855]" />
                   Transferir
                 </button>
               )}
@@ -328,6 +342,48 @@ export default function ModalConsultaRapidaActivo({
           </div>
         </div>
       </div>
+
+      {/* VISOR AMPLIADO DEL CÓDIGO QR */}
+      {showQrModal && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm"
+          onClick={() => setShowQrModal(false)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 sm:p-8 max-w-sm w-full text-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <div className="text-left">
+                <p className="text-[10px] font-bold text-[#002855] uppercase tracking-[0.14em]">Código QR Patrimonial</p>
+                <p className="text-xs font-mono font-bold text-slate-700 mt-0.5">{codigo}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowQrModal(false)}
+                className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
+                title="Cerrar"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="bg-white border-2 border-[#002855]/15 rounded-xl p-4 inline-block">
+              {qrUrlLarge ? (
+                <img src={qrUrlLarge} alt="QR ampliado" className="w-56 h-56 sm:w-64 sm:h-64 object-contain" />
+              ) : (
+                <div className="w-56 h-56 sm:w-64 sm:h-64 flex items-center justify-center">
+                  <QrCode size={40} className="text-slate-300 animate-pulse" />
+                </div>
+              )}
+            </div>
+
+            <p className="text-xs font-semibold text-slate-700 mt-4 truncate" title={nombre}>{nombre}</p>
+            <p className="text-[11px] text-slate-500 mt-0.5">{sede}{area ? ` • ${area}` : ''}</p>
+            <p className="text-[10px] text-slate-400 mt-3">Apunta la cámara o pistola lectora al código para validar el activo</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

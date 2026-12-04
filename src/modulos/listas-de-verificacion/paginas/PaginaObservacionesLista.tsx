@@ -9,6 +9,7 @@ import Pagination from '../../../compartido/componentes/interfaz/Paginacion';
 import DateRangeFilter, { DateRange } from '../../../compartido/componentes/interfaz/FiltroRangoFechas';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../../compartido/componentes/interfaz/Tabla';
 import { useNotify } from '../../../compartido/ganchos/useNotificar';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
 import { generateExcel, generatePDF } from '../../../compartido/utilidades/utilidadesExportacion';
 
 /** Quita acentos y normaliza a mayúsculas para comparar nombres de sede. */
@@ -40,6 +41,7 @@ const mensajeDeError = (err: unknown, porDefecto: string) =>
 
 export default function ChecklistObservaciones() {
    const { user } = useAuth();
+   const allowedLocations = useAllowedLocations();
    const { error: notifyError, success: notifySuccess, confirm: notifyConfirm } = useNotify();
 
    const [observaciones, setObservaciones] = useState<ChecklistObservacion[]>([]);
@@ -128,7 +130,11 @@ export default function ChecklistObservaciones() {
       let vivo = true;
       (async () => {
          try {
-            const { data, error } = await supabase.from('locations').select('id, name').order('name');
+            let query = supabase.from('locations').select('id, name').order('name');
+            if (allowedLocations !== null && allowedLocations.length > 0) {
+               query = query.in('id', allowedLocations);
+            }
+            const { data, error } = await query;
             if (error) throw error;
             if (vivo) setLocations((data || []) as { id: string; name: string }[]);
          } catch (err) {
@@ -138,7 +144,7 @@ export default function ChecklistObservaciones() {
       return () => {
          vivo = false;
       };
-   }, []);
+   }, [allowedLocations]);
 
    const sedesDisponibles = useMemo(
       () => Array.from(new Set(observaciones.map((o) => o.sede))).sort(),

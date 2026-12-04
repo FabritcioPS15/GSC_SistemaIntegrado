@@ -23,6 +23,8 @@ import ModalOverlay from '../../../compartido/componentes/interfaz/CapaModal';
 import ActionToolbar from '../../../compartido/componentes/interfaz/BarraHerramientasAcciones';
 import ActionsDropdown from '../../../compartido/componentes/interfaz/MenuDesplegableAcciones';
 import { useSelectionMode } from '../../../compartido/ganchos/useModoSeleccion';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
+import { rubroOptionsFromLocations } from '../../../compartido/utilidades/utilidadesFiltros';
 import FilterBar from '../../../compartido/componentes/interfaz/BarraFiltros';
 import ViewToggle from '../../../compartido/componentes/interfaz/AlternadorVista';
 import {
@@ -45,6 +47,7 @@ type CamerasProps = {
 };
 export default function Cameras({ subview }: CamerasProps) {
   const { canEdit, user } = useAuth();
+  const allowedLocations = useAllowedLocations();
   const { error: notifyError, confirm } = useNotify();
   const [loading, setLoading] = useState(true);
   const [cameras, setCameras] = useState<Camera[]>([]);
@@ -115,7 +118,15 @@ export default function Cameras({ subview }: CamerasProps) {
   }, [cameras, selectedLocations, filterStatus, filterStorage, viewMode, searchTerm, subview]);
 
   const fetchLocations = async () => {
-    const { data } = await supabase.from('locations').select('*, companies(id, name)').eq('is_active', true).order('name');
+    if (allowedLocations !== null && allowedLocations.length === 0) {
+      setLocations([]);
+      return;
+    }
+    let query = supabase.from('locations').select('*, companies(id, name)').eq('is_active', true).order('name');
+    if (allowedLocations !== null && allowedLocations.length > 0) {
+      query = query.in('id', allowedLocations);
+    }
+    const { data } = await query;
     if (data) setLocations(data);
   };
 
@@ -125,12 +136,16 @@ export default function Cameras({ subview }: CamerasProps) {
   }, [locations, selectedRubros]);
 
   const fetchCameras = async () => {
+    if (allowedLocations !== null && allowedLocations.length === 0) {
+      setCameras([]);
+      return;
+    }
     let query = supabase
       .from('cameras')
       .select('*, locations(*), camera_disks(*)');
 
-    if (user?.role === 'administradores' && user?.location_id) {
-      query = query.eq('location_id', user.location_id);
+    if (allowedLocations !== null) {
+      query = query.in('location_id', allowedLocations);
     }
 
     const { data, error } = await query.order('created_at', { ascending: false });
@@ -144,7 +159,11 @@ export default function Cameras({ subview }: CamerasProps) {
       .order('created_at', { ascending: false });
 
     if (!error && data) {
-      setStoredDisks(data as any);
+      // Los discos heredan la sede de su cámara; los que no tienen cámara quedan visibles
+      const filtered = allowedLocations !== null
+        ? data.filter((d: any) => !d.cameras?.location_id || allowedLocations.includes(d.cameras.location_id))
+        : data;
+      setStoredDisks(filtered as any);
     }
   };
 
@@ -539,7 +558,7 @@ export default function Cameras({ subview }: CamerasProps) {
                 icon: Filter,
                 iconClassName: 'text-blue-500',
                 wrapperClassName: 'md:min-w-[220px]',
-                options: Object.entries(BUSINESS_TYPE_LABELS).map(([value, label]) => ({ value, label }))
+                options: rubroOptionsFromLocations(locations)
               },
               {
                 key: 'location',

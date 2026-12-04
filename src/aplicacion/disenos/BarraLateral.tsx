@@ -37,6 +37,8 @@ import {
 } from 'lucide-react';
 import { GiCctvCamera } from 'react-icons/gi';
 import { useAuth } from '../proveedores/ContextoAutenticacion';
+import { useAllowedLocations } from '../../compartido/ganchos/useSedesPermitidas';
+import { supabase } from '../../compartido/servicios/supabase';
 import SutranIcon from './IconoSutran';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
@@ -46,6 +48,8 @@ interface SubmenuItem {
   path: string;
   external?: boolean;
   permissionId?: string;
+  /** Si está definido, el ítem solo se muestra cuando alguna sede permitida tiene este `locations.type` */
+  locationType?: string;
 }
 
 interface MenuItem {
@@ -80,8 +84,35 @@ interface FlyoutState {
 // ─── Componente ───────────────────────────────────────────────────────────────
 export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile }: SidebarProps) {
   const { hasPermission } = useAuth();
+  const allowedLocations = useAllowedLocations();
   const location = useLocation();
   const navigate = useNavigate();
+
+  // Tipos de sede (revision/escuela/policlinico/circuito) permitidos para el usuario.
+  // null = acceso total (sin restricción por rubro en el menú)
+  const [allowedLocationTypes, setAllowedLocationTypes] = useState<Set<string> | null>(null);
+
+  useEffect(() => {
+    if (allowedLocations === null) {
+      setAllowedLocationTypes(null);
+      return;
+    }
+    if (allowedLocations.length === 0) {
+      setAllowedLocationTypes(new Set());
+      return;
+    }
+    let vivo = true;
+    (async () => {
+      const { data } = await supabase
+        .from('locations')
+        .select('type')
+        .in('id', allowedLocations);
+      if (vivo && data) {
+        setAllowedLocationTypes(new Set(data.map((l: any) => l.type).filter(Boolean)));
+      }
+    })();
+    return () => { vivo = false; };
+  }, [allowedLocations]);
 
   // Acordeón (modo expandido)
   const [openSubmenus, setOpenSubmenus] = useState<Set<string>>(new Set());
@@ -166,9 +197,9 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
           id: 'checklist', label: 'Checklist', icon: ClipboardList, path: '/checklist', hasSubmenu: true,
           submenu: [
             { id: 'checklist-all',         label: 'Ver Todo',    path: '/checklist/all' },
-            { id: 'checklist-escon',       label: 'ESCON',       path: '/checklist/escon' },
-            { id: 'checklist-ecsal',       label: 'ECSAL',       path: '/checklist/ecsal' },
-            { id: 'checklist-citv',        label: 'CITV',        path: '/checklist/citv' },
+            { id: 'checklist-escon',       label: 'ESCON',       path: '/checklist/escon',       locationType: 'escuela_conductores' },
+            { id: 'checklist-ecsal',       label: 'ECSAL',       path: '/checklist/ecsal',       locationType: 'policlinico' },
+            { id: 'checklist-citv',        label: 'CITV',        path: '/checklist/citv',        locationType: 'revision' },
             { id: 'checklist-comentarios', label: 'Comentarios', path: '/checklist/comentarios', permissionId: 'checklist' },
           ],
         },
@@ -182,8 +213,6 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
           id: 'inventory', label: 'Inventario', icon: Package, path: '/inventory', hasSubmenu: true,
           submenu: [
             { id: 'inventory-all',                label: 'Ver Todo',              path: '/inventory/all' },
-            { id: 'inventory-stock',              label: 'Stock y Almacenes',     path: '/inventory/stock' },
-            { id: 'inventory-auditorias',         label: 'Auditoría Física (QR)', path: '/inventory/auditorias' },
             { id: 'inventory-tecnologia',         label: 'Tecnología',            path: '/inventory/tecnologia' },
             { id: 'inventory-seguridad-control',  label: 'Seguridad y Control',   path: '/inventory/seguridad-control' },
             { id: 'inventory-equipos-operativos', label: 'Equipos de Línea',      path: '/inventory/equipos-operativos' },
@@ -195,10 +224,10 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
           id: 'cameras', label: 'Cámaras', icon: GiCctvCamera, path: '/cameras', hasSubmenu: true,
           submenu: [
             { id: 'cameras-all',       label: 'Ver Todo',       path: '/cameras/all' },
-            { id: 'cameras-revision',  label: 'Revisión',       path: '/cameras/revision' },
-            { id: 'cameras-escuela',   label: 'Escuela',        path: '/cameras/escuela' },
-            { id: 'cameras-policlinico',label: 'Policlínico',   path: '/cameras/policlinico' },
-            { id: 'cameras-circuito',  label: 'Circuito',       path: '/cameras/circuito' },
+            { id: 'cameras-revision',  label: 'Revisión',       path: '/cameras/revision',       locationType: 'revision' },
+            { id: 'cameras-escuela',   label: 'Escuela',        path: '/cameras/escuela',        locationType: 'escuela_conductores' },
+            { id: 'cameras-policlinico',label: 'Policlínico',   path: '/cameras/policlinico',    locationType: 'policlinico' },
+            { id: 'cameras-circuito',  label: 'Circuito',       path: '/cameras/circuito',       locationType: 'circuito' },
             { id: 'cameras-disks',     label: 'Discos Extraídos',path: '/cameras/disks' },
           ],
         },
@@ -217,14 +246,14 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
             { id: 'sutran-visits',         label: 'Visitas de Sutran',          path: '/sutran',            permissionId: 'sutran' },
             { id: 'sutran-letters',        label: 'Cartas SUTRAN',              path: '/sutran/cartas',     permissionId: 'sutran' },
             { id: 'sutran-presentations',  label: 'Presentados en inspecciones',path: '/sutran/presentados',permissionId: 'sutran' },
-            { id: 'sutran-titulos',        label: 'Títulos Habilitantes',        path: '/titulos-habilitantes', permissionId: 'sutran' },
+            { id: 'sutran-titulos',        label: 'Títulos Habilitantes',        path: '/titulos-habilitantes', permissionId: 'titulos-habilitantes' },
           ],
         },
         {
           id: 'sutran-folder', label: 'Folders SUTRAN', icon: FolderOpen, path: '#', permissionId: 'sutran', hasSubmenu: true,
           submenu: [
-            { id: 'folder-ecsal', label: 'ECSAL', path: 'https://docs.google.com/spreadsheets/d/14Y03Rte9okL6lrqmgvBi2cJOVrQSGry9ALHskKlC_jo/edit?gid=1923023795#gid=1923023795', permissionId: 'sutran', external: true },
-            { id: 'folder-escon', label: 'ESCON', path: 'https://docs.google.com/spreadsheets/d/1q9VILTgU3sQey9pJpHbvvbMwMytrLF1gai-LLe8ZAfs/edit?gid=847590788#gid=847590788',   permissionId: 'sutran', external: true },
+            { id: 'folder-ecsal', label: 'ECSAL', path: 'https://docs.google.com/spreadsheets/d/14Y03Rte9okL6lrqmgvBi2cJOVrQSGry9ALHskKlC_jo/edit?gid=1923023795#gid=1923023795', permissionId: 'sutran', external: true, locationType: 'policlinico' },
+            { id: 'folder-escon', label: 'ESCON', path: 'https://docs.google.com/spreadsheets/d/1q9VILTgU3sQey9pJpHbvvbMwMytrLF1gai-LLe8ZAfs/edit?gid=847590788#gid=847590788',   permissionId: 'sutran', external: true, locationType: 'escuela_conductores' },
           ],
         },
         { id: 'mtc',                label: 'MTC Accesos',          icon: Key,  path: '/mtc' },
@@ -243,7 +272,15 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
   // ── Helpers ───────────────────────────────────────────────────────────────
   const getVisibleSubmenu = (item: MenuItem): SubmenuItem[] => {
     const items = item.submenu ?? [];
-    return items.filter(sub => hasPermission(sub.permissionId ?? sub.id));
+    return items.filter(sub => {
+      if (!hasPermission(sub.permissionId ?? sub.id)) return false;
+      // Restricción por rubro/tipo de sede: solo se muestran las opciones
+      // correspondientes al tipo de sede asignada al usuario
+      if (sub.locationType && allowedLocationTypes !== null) {
+        return allowedLocationTypes.has(sub.locationType);
+      }
+      return true;
+    });
   };
 
   const isPathActive = (path: string) => {

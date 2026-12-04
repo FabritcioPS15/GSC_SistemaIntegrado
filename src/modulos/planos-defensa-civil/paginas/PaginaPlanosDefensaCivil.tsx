@@ -1,11 +1,13 @@
 import { useEffect, useState, useMemo } from 'react';
-import { Plus, MapPin, Search, Map, Calendar, ChevronDown, ChevronUp, Filter } from 'lucide-react';
+import { Plus, MapPin, Search, Map, Calendar, Filter } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import Pagination from '../../../compartido/componentes/interfaz/Paginacion';
 import { supabase, Location } from '../../../compartido/servicios/supabase';
 import { BUSINESS_TYPE_LABELS } from '../../../compartido/tipos/inventario.tipos.ts';
 import { useAuth } from '../../../aplicacion/proveedores/ContextoAutenticacion';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
+import { rubroOptionsFromLocations } from '../../../compartido/utilidades/utilidadesFiltros';
 import ActionToolbar from '../../../compartido/componentes/interfaz/BarraHerramientasAcciones';
 import FilterBar from '../../../compartido/componentes/interfaz/BarraFiltros';
 import ViewToggle from '../../../compartido/componentes/interfaz/AlternadorVista';
@@ -31,6 +33,7 @@ type PlanoDefensaCivil = {
 
 export default function PlanosDefensaCivil() {
   const { canEdit } = useAuth();
+  const allowedLocations = useAllowedLocations();
   const [planos, setPlanos] = useState<PlanoDefensaCivil[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [loading, setLoading] = useState(true);
@@ -52,14 +55,30 @@ export default function PlanosDefensaCivil() {
   }, []);
 
   const fetchPlanos = async () => {
-    const { data, error } = await supabase.from('planos_defensa_civil').select('*, locations(*)').order('created_at', { ascending: false });
+    let query = supabase.from('planos_defensa_civil').select('*, locations(*)').order('created_at', { ascending: false });
+    if (allowedLocations !== null) {
+      if (allowedLocations.length === 0) {
+        setPlanos([]);
+        return;
+      }
+      query = query.in('ubicacion_id', allowedLocations);
+    }
+    const { data, error } = await query;
     if (!error && data) {
       setPlanos(data as PlanoDefensaCivil[]);
     }
   };
 
   const fetchLocations = async () => {
-    const { data } = await supabase.from('locations').select('*, companies(id, name)').eq('is_active', true).order('name');
+    if (allowedLocations !== null && allowedLocations.length === 0) {
+      setLocations([]);
+      return;
+    }
+    let query = supabase.from('locations').select('*, companies(id, name)').eq('is_active', true).order('name');
+    if (allowedLocations !== null && allowedLocations.length > 0) {
+      query = query.in('id', allowedLocations);
+    }
+    const { data } = await query;
     if (data) setLocations(data);
   };
 
@@ -231,7 +250,7 @@ export default function PlanosDefensaCivil() {
         >
           <FilterBar
             filters={[
-              { key: 'business_type', placeholder: 'TODOS LOS RUBROS', icon: Filter, iconClassName: 'text-blue-500', wrapperClassName: 'md:min-w-[220px]', options: Object.entries(BUSINESS_TYPE_LABELS).map(([value, label]) => ({ value, label })) },
+              { key: 'business_type', placeholder: 'TODOS LOS RUBROS', icon: Filter, iconClassName: 'text-blue-500', wrapperClassName: 'md:min-w-[220px]', options: rubroOptionsFromLocations(locations) },
               { key: 'location', placeholder: 'TODAS LAS SEDES', icon: MapPin, iconClassName: 'text-rose-500', wrapperClassName: 'md:min-w-[240px]', options: filteredLocations.map(loc => ({ value: loc.id, label: loc.companies?.name ? `${loc.name} (${loc.companies.name})` : loc.name })) },
             ]}
             values={{ business_type: selectedRubros, location: selectedLocations }}
@@ -347,30 +366,10 @@ export default function PlanosDefensaCivil() {
               <Table>
                 <TableHeader>
                   <tr>
-                    <TableHead>
-                      <button onClick={() => handleSort('nombre')} className="flex items-center gap-2">
-                        <span className="text-[12px] font-black text-[#002855] tracking-[0.2em]">Nombre</span>
-                        {sortField === 'nombre' && (sortDirection === 'asc' ? <ChevronUp size={12} /> : <ChevronDown size={12} />)}
-                      </button>
-                    </TableHead>
-                    <TableHead>
-                      <button onClick={() => handleSort('tipo')} className="flex items-center gap-2">
-                        <span className="text-[12px] font-black text-[#002855] tracking-[0.2em]">Tipo</span>
-                        {sortField === 'tipo' && (sortDirection === 'asc' ? <ChevronUp size={12} /> : <ChevronDown size={12} />)}
-                      </button>
-                    </TableHead>
-                    <TableHead>
-                      <button onClick={() => handleSort('ubicacion')} className="flex items-center gap-2">
-                        <span className="text-[12px] font-black text-[#002855] tracking-[0.2em]">Ubicación</span>
-                        {sortField === 'ubicacion' && (sortDirection === 'asc' ? <ChevronUp size={12} /> : <ChevronDown size={12} />)}
-                      </button>
-                    </TableHead>
-                    <TableHead>
-                      <button onClick={() => handleSort('fecha_actualizacion')} className="flex items-center gap-2">
-                        <span className="text-[12px] font-black text-[#002855] tracking-[0.2em]">Actualización</span>
-                        {sortField === 'fecha_actualizacion' && (sortDirection === 'asc' ? <ChevronUp size={12} /> : <ChevronDown size={12} />)}
-                      </button>
-                    </TableHead>
+                    <TableHead sortable isSorted={sortField === 'nombre'} sortDirection={sortDirection} onClick={() => handleSort('nombre')}>Nombre</TableHead>
+                    <TableHead sortable isSorted={sortField === 'tipo'} sortDirection={sortDirection} onClick={() => handleSort('tipo')}>Tipo</TableHead>
+                    <TableHead sortable isSorted={sortField === 'ubicacion'} sortDirection={sortDirection} onClick={() => handleSort('ubicacion')}>Ubicación</TableHead>
+                    <TableHead sortable isSorted={sortField === 'fecha_actualizacion'} sortDirection={sortDirection} onClick={() => handleSort('fecha_actualizacion')}>Actualización</TableHead>
                     <TableHead>Estado</TableHead>
                     <TableHead className="text-center">Acciones</TableHead>
                   </tr>

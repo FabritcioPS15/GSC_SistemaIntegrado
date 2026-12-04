@@ -12,6 +12,8 @@ import LoadingSpinner from '../../../compartido/componentes/interfaz/IndicadorCa
 import { supabase, Location } from '../../../compartido/servicios/supabase';
 import { BUSINESS_TYPE_LABELS } from '../../../compartido/tipos/inventario.tipos.ts';
 import { useAuth } from '../../../aplicacion/proveedores/ContextoAutenticacion';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
+import { rubroOptionsFromLocations } from '../../../compartido/utilidades/utilidadesFiltros';
 import { useNotify } from '../../../compartido/ganchos/useNotificar';
 import DetailModal, {
   DetailModalHeader,
@@ -59,6 +61,7 @@ type Vehiculo = {
 
 export default function FlotaVehicular() {
   const { canEdit } = useAuth();
+  const allowedLocations = useAllowedLocations();
   const { success: notifySuccess, error: notifyError, confirm } = useNotify();
   const [vehiculos, setVehiculos] = useState<Vehiculo[]>([]);
   const [loading, setLoading] = useState(true);
@@ -97,7 +100,15 @@ export default function FlotaVehicular() {
 
   const fetchSchools = async () => {
     try {
-      const { data, error } = await supabase.from('locations').select('*, companies(id, name)').eq('is_active', true).order('name');
+      if (allowedLocations !== null && allowedLocations.length === 0) {
+        setSchools([]);
+        return;
+      }
+      let query = supabase.from('locations').select('*, companies(id, name)').eq('is_active', true).order('name');
+      if (allowedLocations !== null && allowedLocations.length > 0) {
+        query = query.in('id', allowedLocations);
+      }
+      const { data, error } = await query;
       if (!error && data) setSchools(data as Location[]);
     } catch (error) {
       console.error('Error al cargar ubicaciones:', error);
@@ -107,6 +118,20 @@ export default function FlotaVehicular() {
   const fetchVehiculos = async () => {
     try {
       setLoading(true);
+      if (allowedLocations !== null) {
+        if (allowedLocations.length === 0) {
+          setVehiculos([]);
+          return;
+        }
+        const { data, error } = await supabase
+          .from('vehiculos')
+          .select('*')
+          .in('ubicacion_actual', allowedLocations)
+          .order('placa');
+        if (error) throw error;
+        setVehiculos(data || []);
+        return;
+      }
       const { data, error } = await supabase.from('vehiculos').select('*').order('placa');
       if (error) throw error;
       setVehiculos(data || []);
@@ -925,7 +950,7 @@ export default function FlotaVehicular() {
                 icon: Filter,
                 iconClassName: 'text-blue-500',
                 wrapperClassName: 'md:min-w-[220px]',
-                options: Object.entries(BUSINESS_TYPE_LABELS).map(([value, label]) => ({ value, label }))
+                options: rubroOptionsFromLocations(schools)
               },
               {
                 key: 'location',

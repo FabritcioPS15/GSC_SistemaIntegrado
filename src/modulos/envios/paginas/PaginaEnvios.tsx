@@ -6,6 +6,7 @@ import ModalOverlay from '../../../compartido/componentes/interfaz/CapaModal';
 import LoadingSpinner from '../../../compartido/componentes/interfaz/IndicadorCarga';
 import ShipmentForm from '../formularios/FormularioEnvio';
 import { useAuth } from '../../../aplicacion/proveedores/ContextoAutenticacion';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
 import { useNotify } from '../../../compartido/ganchos/useNotificar';
 import Pagination from '../../../compartido/componentes/interfaz/Paginacion';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../../compartido/componentes/interfaz/Tabla';
@@ -35,6 +36,7 @@ type EnviadosProps = {
 
 export default function Enviados({ locationFilter }: EnviadosProps) {
   const { canEdit } = useAuth();
+  const allowedLocations = useAllowedLocations();
   const { confirm, error: notifyError, success: notifySuccess } = useNotify();
   const [shipments, setShipments] = useState<Shipment[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
@@ -63,18 +65,38 @@ export default function Enviados({ locationFilter }: EnviadosProps) {
   };
 
   const fetchShipments = async () => {
-    const { data } = await supabase
+    let query = supabase
       .from('shipments')
       .select('*, assets(*, asset_types(*), locations(*)), from_location:locations!from_location_id(*), to_location:locations!to_location_id(*)')
       .order('created_at', { ascending: false });
+
+    // El usuario solo ve envíos donde su sede es origen o destino
+    if (allowedLocations !== null) {
+      if (allowedLocations.length === 0) {
+        setShipments([]);
+        return;
+      }
+      const inList = `(${allowedLocations.join(',')})`;
+      query = query.or(`from_location_id.in.${inList},to_location_id.in.${inList}`);
+    }
+
+    const { data } = await query;
     if (data) setShipments(data as Shipment[]);
   };
 
   const fetchLocations = async () => {
-    const { data } = await supabase
+    if (allowedLocations !== null && allowedLocations.length === 0) {
+      setLocations([]);
+      return;
+    }
+    let query = supabase
       .from('locations')
       .select('*')
       .order('name');
+    if (allowedLocations !== null && allowedLocations.length > 0) {
+      query = query.in('id', allowedLocations);
+    }
+    const { data } = await query;
     if (data) setLocations(data);
   };
 
@@ -459,7 +481,7 @@ export default function Enviados({ locationFilter }: EnviadosProps) {
       {viewingShipment && (
         <ModalOverlay className="bg-slate-900/40 backdrop-blur-sm">
           <div
-            className="bg-white w-full h-full md:h-[90vh] max-w-full sm:max-w-2xl rounded-none shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-300 border border-slate-200"
+            className="bg-white w-full h-[calc(100dvh-7rem)] md:h-[78vh] max-w-full sm:max-w-2xl rounded-none shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-300 border border-slate-200"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}

@@ -3,6 +3,7 @@ import { HardDrive } from 'lucide-react';
 import { supabase } from '../../../compartido/servicios/supabase';
 import BaseForm, { FormSection, FormField, FormInput, FormSelect, FormTextarea } from '../../../compartido/componentes/formularios/FormularioBase';
 import { useNotify } from '../../../compartido/ganchos/useNotificar';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
 
 interface StoredDiskFormProps {
   onClose: () => void;
@@ -12,6 +13,7 @@ interface StoredDiskFormProps {
 
 export default function StoredDiskForm({ onClose, onSuccess, editDisk }: StoredDiskFormProps) {
   const { success: notifySuccess, error: notifyError } = useNotify();
+  const allowedLocations = useAllowedLocations();
   const [cameras, setCameras] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
@@ -46,7 +48,15 @@ export default function StoredDiskForm({ onClose, onSuccess, editDisk }: StoredD
   }, [editDisk]);
 
   async function fetchCameras() {
-    const { data } = await supabase.from('cameras').select('id, name').order('name');
+    let query = supabase.from('cameras').select('id, name, location_id').order('name');
+    if (allowedLocations !== null) {
+      if (allowedLocations.length === 0) {
+        setCameras([]);
+        return;
+      }
+      query = query.in('location_id', allowedLocations);
+    }
+    const { data } = await query;
     if (data) setCameras(data);
   }
 

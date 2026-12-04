@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '../../../compartido/servicios/supabase';
 import type { SutranInspectionPresentation } from '../../../compartido/servicios/supabase';
 import { useAuth } from '../../../aplicacion/proveedores/ContextoAutenticacion';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
 import { useNotify } from '../../../compartido/ganchos/useNotificar';
 import { useSupabaseQuery } from '../../../compartido/ganchos/useConsultaSupabase';
 import ActionToolbar from '../../../compartido/componentes/interfaz/BarraHerramientasAcciones';
@@ -26,6 +27,7 @@ const formatDate = (value: string) => new Date(`${value}T12:00:00`).toLocaleDate
 
 export default function SutranInspectionPresentationsPage() {
   const { canEdit, hasPermission } = useAuth();
+  const allowedLocations = useAllowedLocations();
   const { success, error: notifyError, confirm } = useNotify();
   const [searchParams, setSearchParams] = useSearchParams();
   const visitFilter = searchParams.get('visit') ?? '';
@@ -43,14 +45,18 @@ export default function SutranInspectionPresentationsPage() {
     async () => {
       const result = await supabase
         .from('sutran_inspection_presentations')
-        .select('*, sutran_visits(id, visit_date, location_name, inspector_name), sutran_letters(id, letter_number, subject)')
+        .select('*, sutran_visits(id, visit_date, location_name, location_id, inspector_name), sutran_letters(id, letter_number, subject)')
         .order('presentation_date', { ascending: false });
       return { data: result.data as SutranInspectionPresentation[] | null, error: result.error };
     },
   );
 
   const filteredPresentations = useMemo(() => {
-    const presentations = data ?? [];
+    // Restricción por sede: la presentación hereda la sede de su visita vinculada
+    const scoped = allowedLocations !== null
+      ? (data ?? []).filter(p => !p.visit?.location_id || allowedLocations.includes(p.visit.location_id))
+      : (data ?? []);
+    const presentations = scoped;
     const term = search.trim().toLowerCase();
     if (!term && !visitFilter && !letterFilter) return presentations;
     return presentations.filter(presentation => {
@@ -66,7 +72,7 @@ export default function SutranInspectionPresentationsPage() {
         (presentation.letter?.subject ?? '').toLowerCase().includes(term)
       );
     });
-  }, [data, search, visitFilter, letterFilter]);
+  }, [data, search, visitFilter, letterFilter, allowedLocations]);
 
   const totalPages = Math.ceil(filteredPresentations.length / itemsPerPage);
   const page = Math.min(currentPage, Math.max(totalPages, 1));

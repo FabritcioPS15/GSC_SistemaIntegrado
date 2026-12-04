@@ -1,7 +1,8 @@
 
 
 import { ReactNode, Children, isValidElement, useRef, useState, useEffect, useMemo, createContext, useContext } from 'react';
-import { X, AlertCircle, ChevronDown } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { X, AlertCircle, ChevronDown, Search } from 'lucide-react';
 import ModalOverlay from '../interfaz/CapaModal';
 import Loader from '../interfaz/Cargador';
 import { DetailModalHeader, DetailModalBody } from '../interfaz/ModalDetalle';
@@ -60,7 +61,7 @@ export default function BaseForm({
     <ModalOverlay className={isOrange ? 'bg-black/50 backdrop-blur-sm' : 'bg-slate-900/40 backdrop-blur-sm'}>
       <FormAccentContext.Provider value={accent}>
         <div
-          className={`bg-white w-full sm:max-h-[90vh] ${maxWidthClass} rounded-none shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-300 border border-slate-200`}
+          className={`bg-white w-full sm:max-h-[80vh] ${maxWidthClass} rounded-none shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-300 border border-slate-200`}
           onClick={(e) => e.stopPropagation()}
         >
         <DetailModalHeader className={isOrange ? 'bg-black' : undefined}>
@@ -281,9 +282,11 @@ export function FormSelect({
 }: React.SelectHTMLAttributes<HTMLSelectElement> & { error?: string }) {
   const isOrange = useContext(FormAccentContext) === 'orange';
   const [isOpen, setIsOpen] = useState(false);
-  const [dropUp, setDropUp] = useState(false);
+  const [panelPos, setPanelPos] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   const options = useMemo(() => {
     return Children.toArray(children)
@@ -306,15 +309,42 @@ export function FormSelect({
   const hasValue = String(currentValue) !== '';
   const displayValue = selected?.label ?? (hasValue ? String(currentValue) : 'Seleccionar...');
 
+  const showSearch = options.length > 8;
+  const filteredOptions = useMemo(() => {
+    if (!showSearch || !searchQuery.trim()) return options;
+    const q = searchQuery.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return options.filter((o) =>
+      o.label.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(q)
+    );
+  }, [options, searchQuery, showSearch]);
+
   useEffect(() => {
+    if (!isOpen) setSearchQuery('');
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
     const handleClickOutside = (event: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
+      const target = event.target as Node;
+      if (containerRef.current?.contains(target) || panelRef.current?.contains(target)) return;
+      setIsOpen(false);
     };
+    // Cerrar al hacer scroll fuera del panel o redimensionar;
+    // el scroll interno de la lista de opciones no debe cerrarlo
+    const handleScroll = (e: Event) => {
+      if (panelRef.current?.contains(e.target as Node)) return;
+      setIsOpen(false);
+    };
+    const handleResize = () => setIsOpen(false);
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+    window.addEventListener('scroll', handleScroll, true);
+    window.addEventListener('resize', handleResize);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('scroll', handleScroll, true);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [isOpen]);
 
   const handleSelect = (optionValue: string) => {
     setIsOpen(false);
@@ -334,12 +364,21 @@ export function FormSelect({
         ref={triggerRef}
         type="button"
         onClick={() => {
-          if (!props.disabled && !isOpen && triggerRef.current) {
+          if (props.disabled) return;
+          if (!isOpen && triggerRef.current) {
             const rect = triggerRef.current.getBoundingClientRect();
-            const spaceBelow = window.innerHeight - rect.bottom;
-            setDropUp(spaceBelow < 300 && rect.top > spaceBelow);
+            const PANEL_MAX_H = 280;
+            let top = rect.bottom + 6;
+            if (top + PANEL_MAX_H > window.innerHeight - 8 && rect.top > 40) {
+              top = Math.max(8, rect.top - PANEL_MAX_H - 6);
+            }
+            let left = rect.left;
+            if (left + rect.width > window.innerWidth - 8) {
+              left = Math.max(8, window.innerWidth - rect.width - 8);
+            }
+            setPanelPos({ top, left, width: rect.width });
           }
-          if (!props.disabled) setIsOpen(o => !o);
+          setIsOpen(o => !o);
         }}
         {...props}
         className={`${baseClasses} ${errorClasses} ${isOpen ? (isOrange ? 'border-[#ff8c00] ring-2 ring-[#ff8c00]/20' : 'border-blue-600 ring-2 ring-blue-500/20') : ''} ${className}`}
@@ -354,13 +393,35 @@ export function FormSelect({
         </div>
       </button>
 
-      {isOpen && (
-        <div className={`absolute z-[100] w-full bg-white border border-slate-200 rounded-md shadow-2xl overflow-hidden animate-fadeIn origin-top ${dropUp ? 'bottom-full mb-2' : 'top-full mt-2'}`}>
-          <div className="max-h-[260px] overflow-y-auto py-1.5 custom-scrollbar">
+      {isOpen && panelPos && createPortal(
+        <div
+          ref={panelRef}
+          style={{ position: 'fixed', top: panelPos.top, left: panelPos.left, width: panelPos.width, zIndex: 9999 }}
+          className="bg-white border border-slate-200 rounded-md shadow-2xl overflow-hidden animate-fadeIn"
+        >
+          {showSearch && (
+            <div className="px-2.5 py-2 border-b border-slate-100 bg-slate-50/60">
+              <div className="relative">
+                <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  placeholder="Buscar..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  autoFocus
+                  className="w-full pl-8 pr-3 py-1.5 text-[11px] font-normal border border-slate-200 rounded-md focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white"
+                />
+              </div>
+            </div>
+          )}
+          <div className="max-h-[280px] overflow-y-auto overscroll-contain py-1.5 custom-scrollbar">
             {options.length === 0 && (
               <p className={`px-4 py-6 text-center text-[10px] text-slate-400 ${isOrange ? 'font-normal normal-case tracking-normal' : 'font-semibold uppercase tracking-wide'}`}>Sin opciones</p>
             )}
-            {options.map((option, index) => {
+            {options.length > 0 && filteredOptions.length === 0 && (
+              <p className="px-4 py-6 text-center text-[10px] text-slate-400">Sin resultados para "{searchQuery}"</p>
+            )}
+            {filteredOptions.map((option, index) => {
               const isSelected = option.value === String(currentValue);
               const isPlaceholder = option.value === '';
               return (
@@ -385,7 +446,8 @@ export function FormSelect({
               );
             })}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

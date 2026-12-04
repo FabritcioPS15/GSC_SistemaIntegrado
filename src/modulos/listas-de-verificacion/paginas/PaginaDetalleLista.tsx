@@ -4,6 +4,7 @@ import { ArrowLeft, FileText, History, ExternalLink, GraduationCap, Stethoscope,
 import { supabase, Location } from '../../../compartido/servicios/supabase';
 import { useAuth } from '../../../aplicacion/proveedores/ContextoAutenticacion';
 import { useNotify } from '../../../compartido/ganchos/useNotificar';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
 import LoadingSpinner from '../../../compartido/componentes/interfaz/IndicadorCarga';
 
 export default function ChecklistDetail() {
@@ -11,11 +12,17 @@ export default function ChecklistDetail() {
   const navigate = useNavigate();
   const { canEdit } = useAuth();
   const { confirm, success: notifySuccess, error: notifyError } = useNotify();
+  const allowedLocations = useAllowedLocations();
   const [location, setLocation] = useState<Location | null>(null);
   const [loading, setLoading] = useState(true);
 
   const fetchLocation = async () => {
     try {
+      if (allowedLocations !== null && !allowedLocations.includes(id || '')) {
+        setLocation(null);
+        setLoading(false);
+        return;
+      }
       const { data, error } = await supabase
         .from('locations')
         .select('*')

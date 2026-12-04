@@ -10,6 +10,7 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../../aplicacion/proveedores/ContextoAutenticacion';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
 import { supabase } from '../../../compartido/servicios/supabase';
 import { MessageSquare } from 'lucide-react';
 import TicketDetailModal from '../componentes/ModalDetalleTicket';
@@ -26,6 +27,7 @@ const PRIORITY_STYLES: Record<string, { label: string, color: string, dot: strin
 
 export default function MyChats() {
     const { user } = useAuth();
+    const allowedLocations = useAllowedLocations();
     const [tickets, setTickets] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [selectedTicket, setSelectedTicket] = useState<any>(null); // Ticket seleccionado para modal
@@ -69,7 +71,12 @@ export default function MyChats() {
     // Obtiene tickets donde el usuario es solicitante o está asignado como técnico
     const fetchMyTickets = async () => {
         try {
-            const { data, error } = await supabase
+            if (allowedLocations !== null && allowedLocations.length === 0) {
+                setTickets([]);
+                setLoading(false);
+                return;
+            }
+            let query = supabase
                 .from('tickets')
                 .select(`
                     id, title, status, priority, created_at, updated_at, requester_id, assigned_to,
@@ -77,8 +84,11 @@ export default function MyChats() {
                     attendant:assigned_to(full_name, avatar_url),
                     locations(name)
                 `)
-                .or(`requester_id.eq.${user?.id},assigned_to.eq.${user?.id}`)
-                .order('updated_at', { ascending: false });
+                .or(`requester_id.eq.${user?.id},assigned_to.eq.${user?.id}`);
+
+            if (allowedLocations !== null) query = query.in('location_id', allowedLocations);
+
+            const { data, error } = await query.order('updated_at', { ascending: false });
 
             if (error) throw error;
             setTickets(data || []);

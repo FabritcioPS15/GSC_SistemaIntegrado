@@ -302,20 +302,18 @@ export const CATEGORIAS_CONFIG: CategoriaConfig[] = [
   {
     key: 'equipos-operativos',
     label: 'Equipos de Línea',
-    tiposActivo: ['Analizador', 'Balanza', 'Báscula', 'Camilla', 'Desfibrilador', 'Equipo Clínico', 'Equipo de Diagnóstico', 'Equipo Médico', 'Estetoscopio', 'Oftalmoscopio', 'Oxímetro', 'Tensiómetro', 'Termómetro'],
+    tiposActivo: ['Analizador de gases', 'Opacímetro', 'Frenómetro', 'Luxómetro', 'Detector de holguras', 'Medidor de alineación', 'Equipos médicos', 'Equipos de evaluación', 'Equipos especializados'],
     camposCategoria: [
-      { key: 'certificado_sanitario', label: 'Certificado Sanitario', type: 'text' },
-      { key: 'fecha_calibracion', label: 'Fecha Calibración', type: 'date' },
-      { key: 'area_clinica_asignada', label: 'Área Clínica Asignada', type: 'text' }
+      { key: 'certificado_calibracion', label: 'Certificado de Calibración', type: 'text' },
+      { key: 'fecha_ultima_calibracion', label: 'Fecha Última Calibración', type: 'date' },
+      { key: 'fecha_proxima_calibracion', label: 'Fecha Próxima Calibración', type: 'date' },
+      { key: 'entidad_calibradora', label: 'Entidad Calibradora', type: 'text' },
+      { key: 'norma_tecnica_aplicable', label: 'Norma Técnica Aplicable', type: 'text' },
+      { key: 'numero_linea_inspeccion', label: 'Número Línea Inspección', type: 'text' },
+      { key: 'software_asociado', label: 'Software Asociado', type: 'text' },
+      { key: 'fecha_homologacion_mtc', label: 'Fecha Homologación MTC', type: 'date' }
     ],
-    camposPorTipo: {
-      'Balanza': [
-        { key: 'capacidad_maxima_kg', label: 'Capacidad Máxima (Kg)', type: 'number' }
-      ],
-      'Camilla': [
-        { key: 'capacidad_carga_kg', label: 'Capacidad de Carga (Kg)', type: 'number' }
-      ]
-    }
+    camposPorTipo: {}
   },
   {
     key: 'utiles-suministros',

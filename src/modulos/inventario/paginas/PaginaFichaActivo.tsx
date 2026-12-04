@@ -23,12 +23,13 @@ import {
   Image as ImageIcon,
   DollarSign,
   ArrowRightLeft,
-  ChevronRight,
-  Info
+  Info,
+  Maximize2,
+  X
 } from 'lucide-react';
 import { supabase, AssetWithDetails, AssetAssignment, AssetTransfer, AssetDocument } from '../../../compartido/servicios/supabase';
 import { getEstadoOperativoConfig, getCondicionFisicaConfig } from '../constantes/inventario.constantes.ts';
-import { imprimirEtiquetaActivo, generarQRDataUrl } from '../../../compartido/utilidades/utilidadesQR';
+import { imprimirEtiquetaActivo, generarQRDataUrl, generarUrlEscaneoActivo, obtenerImagenBase64 } from '../../../compartido/utilidades/utilidadesQR';
 import { generarActaEntregaPDF, generarActaTransferenciaPDF } from '../../../compartido/utilidades/utilidadesActasPDF';
 import LoadingSpinner from '../../../compartido/componentes/interfaz/IndicadorCarga';
 import {
@@ -43,6 +44,7 @@ import {
   TableCellBadge,
 } from '../../../compartido/componentes/interfaz/Tabla';
 import { useNotify } from '../../../compartido/ganchos/useNotificar';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
 import AssetForm from '../formularios/FormularioActivo';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -53,12 +55,15 @@ export default function PaginaFichaActivo() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { success: notifySuccess, error: notifyError } = useNotify();
+  const allowedLocations = useAllowedLocations();
 
   const [asset, setAsset] = useState<AssetWithDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<TabType>('general');
   const [copied, setCopied] = useState(false);
   const [qrUrl, setQrUrl] = useState<string>('');
+  const [qrUrlLarge, setQrUrlLarge] = useState<string>('');
+  const [showQrModal, setShowQrModal] = useState(false);
   const [showEditForm, setShowEditForm] = useState(false);
 
   // Datos satélite de las pestañas
@@ -175,11 +180,18 @@ export default function PaginaFichaActivo() {
         }
       }
 
+      // Restricción por sede: un usuario limitado no puede ver activos de otra sede
+      if (allowedLocations !== null && assetData.location_id && !allowedLocations.includes(assetData.location_id)) {
+        setAsset(null);
+        notifyError('Este activo pertenece a una sede fuera de tu alcance');
+        setLoading(false);
+        return;
+      }
+
       setAsset(assetData as AssetWithDetails);
 
       const actualId = assetData.id || id;
-      const scanUrl = `${window.location.origin}/inventory/activo/${actualId}`;
-      generarQRDataUrl(scanUrl, { width: 180, margin: 1 }).then(setQrUrl);
+      generarQRDataUrl(generarUrlEscaneoActivo(assetData as AssetWithDetails), { width: 180, margin: 1, color: { dark: '#002855' } }).then(setQrUrl);
     } catch (err: any) {
       console.error('Error cargando activo:', err);
       notifyError('No se pudo encontrar el activo solicitado');
@@ -255,10 +267,22 @@ export default function PaginaFichaActivo() {
 
   // Cargar usuarios y sedes para los modales de asignación y transferencia
   const loadSelectorsData = async () => {
+    let locsQuery = supabase.from('locations').select('id, name').order('name');
+    let arsQuery = supabase.from('areas').select('id, name, location_id').order('name');
+    if (allowedLocations !== null) {
+      if (allowedLocations.length === 0) {
+        setAllUsers([]);
+        setAllLocations([]);
+        setAllAreas([]);
+        return;
+      }
+      locsQuery = locsQuery.in('id', allowedLocations);
+      arsQuery = arsQuery.in('location_id', allowedLocations);
+    }
     const [{ data: users }, { data: locs }, { data: ars }] = await Promise.all([
       supabase.from('users').select('id, full_name, username').order('full_name'),
-      supabase.from('locations').select('id, name').order('name'),
-      supabase.from('areas').select('id, name, location_id').order('name'),
+      locsQuery,
+      arsQuery,
     ]);
     if (users) setAllUsers(users);
     if (locs) setAllLocations(locs);
@@ -272,12 +296,7 @@ export default function PaginaFichaActivo() {
   }, [id]);
 
   if (loading) {
-    return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center p-6">
-        <LoadingSpinner size={64} />
-        <p className="mt-4 text-sm font-medium text-slate-500 animate-pulse">Cargando ficha individual del activo...</p>
-      </div>
-    );
+    return <LoadingSpinner minHeight="70vh" size={64} label="Cargando ficha del activo..." />;
   }
 
   if (!asset) {
@@ -290,7 +309,7 @@ export default function PaginaFichaActivo() {
         <p className="text-sm text-slate-500 mb-6">El activo con el ID especificado no existe o ha sido retirado del sistema.</p>
         <Link
           to="/inventory"
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-medium hover:bg-blue-700 transition-colors"
+          className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#002855] text-white rounded-xl text-sm font-medium hover:bg-blue-900 transition-colors"
         >
           <ArrowLeft size={16} />
           Volver al inventario general
@@ -343,45 +362,112 @@ export default function PaginaFichaActivo() {
     } catch {}
   };
 
-  const handleExportPDF = () => {
+  const handleOpenQrModal = async () => {
+    setShowQrModal(true);
+    if (!qrUrlLarge && asset) {
+      const large = await generarQRDataUrl(generarUrlEscaneoActivo(asset), { width: 520, margin: 2, color: { dark: '#002855' } });
+      setQrUrlLarge(large);
+    }
+  };
+
+  const handleExportPDF = async () => {
     const doc = new jsPDF();
-    doc.setFillColor(15, 23, 42); // slate-900
-    doc.rect(0, 0, 210, 36, 'F');
+    const navy: [number, number, number] = [0, 40, 85];
+    const negro: [number, number, number] = [15, 23, 42];
+    const naranja: [number, number, number] = [249, 115, 22];
 
+    // Encabezado negro con acento naranja
+    doc.setFillColor(...negro);
+    doc.rect(0, 0, 210, 50, 'F');
+    doc.setFillColor(...naranja);
+    doc.rect(0, 48.5, 210, 1.5, 'F');
+
+    const [logoBase64, qrDataUrl] = await Promise.all([
+      obtenerImagenBase64('/logo-en-blanco.png').catch(() => ''),
+      generarQRDataUrl(generarUrlEscaneoActivo(asset), { width: 220, margin: 1, color: { dark: '#002855' } }),
+    ]);
+
+    // Logo blanco grande (proporción ~943x240)
+    if (logoBase64) {
+      doc.addImage(logoBase64, 'PNG', 14, 7, 58, 14.8);
+    }
+
+    // Texto debajo del logo
     doc.setTextColor(255, 255, 255);
-    doc.setFontSize(16);
     doc.setFont('helvetica', 'bold');
-    doc.text('FICHA PATRIMONIAL DEL ACTIVO', 14, 18);
+    doc.setFontSize(13);
+    doc.text('FICHA PATRIMONIAL DEL ACTIVO', 14, 35);
+    doc.setFontSize(9.5);
+    doc.setTextColor(...naranja);
+    doc.text(`Código: ${codigo}`, 14, 43);
 
-    doc.setFontSize(9);
-    doc.setFont('helvetica', 'normal');
-    doc.text(`GSC SISTEMA INTEGRADO — CÓDIGO: ${codigo}`, 14, 26);
+    // Raya vertical que separa el bloque del QR
+    doc.setDrawColor(255, 255, 255);
+    doc.setLineWidth(0.4);
+    doc.line(140, 7, 140, 46);
 
-    // Tabla de datos generales
+    // QR de validación a la derecha
+    if (qrDataUrl) {
+      doc.addImage(qrDataUrl, 'PNG', 158, 10, 30, 30);
+      doc.setFontSize(6.5);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(203, 213, 225);
+      doc.text('Escanear para validar', 173, 44, { align: 'center' });
+    }
+
+    // Tabla de datos generales (sin encabezado Campo/Detalle)
     autoTable(doc, {
-      startY: 42,
-      head: [['Campo', 'Detalle']],
+      startY: 56,
       body: [
+        [{ content: 'DATOS DEL ACTIVO', colSpan: 2, styles: { halign: 'left', fontStyle: 'bold' } }],
         ['Nombre del Activo', nombre],
         ['Código Patrimonial', codigo],
         ['Categoría / Subcategoría', `${categoria} / ${subcategoria}`],
         ['Marca y Modelo', `${marca} / ${modelo}`],
         ['Número de Serie', serie],
+        ['Tipo de Impresión', asset.tipo_impresion || asset.tecnologia_impresion || 'No aplica'],
+        ['Resolución', asset.resolucion || 'No aplica'],
+        ['Potencia', asset.potencia_w ? `${asset.potencia_w} W` : 'No aplica'],
+        ['Voltaje', asset.voltage_v ? `${asset.voltage_v} V` : 'No aplica'],
+        ['IMEI', asset.imei || 'No aplica'],
+        ['Operador', asset.operator || 'No aplica'],
+        [{ content: 'ESTADO Y UBICACIÓN', colSpan: 2, styles: { halign: 'left', fontStyle: 'bold' } }],
         ['Estado Operativo', estadoOp.label],
         ['Condición Física', condFis.label],
-        ['Sede y Área', `${sede} - ${area}`],
+        ['Sede', sede],
+        ['Área', area],
         ['Ubicación Específica', ubicacion],
         ['Responsable Asignado', responsable],
         ['Fecha de Adquisición', asset.fecha_adquisicion || 'No registrada'],
         ['Proveedor', asset.proveedor || 'No registrado'],
         ['Costo de Adquisición', asset.costo_adquisicion ? `S/ ${asset.costo_adquisicion}` : 'No registrado'],
         ['Garantía hasta', asset.garantia_hasta || asset.garantia_vencimiento || 'No registrada'],
-        ['Notas y Observaciones', asset.notes || 'Ninguna'],
+        [{ content: 'OBSERVACIONES', colSpan: 2, styles: { halign: 'left', fontStyle: 'bold' } }],
+        ['Notas', asset.notes || 'Ninguna'],
       ],
-      headStyles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontStyle: 'bold' },
-      styles: { fontSize: 8.5, cellPadding: 2.5 },
+      headStyles: { fillColor: navy, textColor: [255, 255, 255], fontStyle: 'bold' },
+      columnStyles: {
+        0: { cellWidth: 55, fontStyle: 'bold', textColor: [15, 23, 42] },
+        1: { textColor: [51, 65, 85] },
+      },
+      styles: { fontSize: 8.5, cellPadding: 2.5, textColor: [51, 65, 85] },
       theme: 'striped',
+      didParseCell: (data: any) => {
+        // Filas de sección: fondo navy claro con texto blanco
+        if (data.section === 'body' && data.cell.raw && typeof data.cell.raw === 'object' && data.cell.raw.colSpan === 2) {
+          data.cell.styles.fillColor = navy;
+          data.cell.styles.textColor = [255, 255, 255];
+          data.cell.styles.fontStyle = 'bold';
+        }
+      },
     });
+
+    const finalY = (doc as any).lastAutoTable?.finalY || 260;
+    doc.setFontSize(8);
+    doc.setTextColor(148, 163, 184);
+    doc.text('GSC SISTEMA INTEGRADO', 105, Math.min(finalY + 6, 285), { align: 'center' });
+    doc.setFontSize(7);
+    doc.text(`Generado el ${new Date().toLocaleDateString('es-PE', { day: '2-digit', month: 'long', year: 'numeric' })} — Documento confidencial de control patrimonial`, 105, Math.min(finalY + 12, 290), { align: 'center' });
 
     doc.save(`Ficha_Activo_${codigo}.pdf`);
   };
@@ -596,21 +682,13 @@ export default function PaginaFichaActivo() {
 
   return (
     <div className="min-h-screen bg-slate-50/60 pb-16">
-      {/* Barra superior de navegación / migas de pan */}
-      <div className="bg-white border-b border-slate-200/80 sticky top-14 z-20 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-xs text-slate-500 overflow-hidden">
-            <Link to="/inventory" className="hover:text-blue-600 transition-colors flex items-center gap-1 shrink-0 font-medium">
-              <ArrowLeft size={14} />
-              Inventario
-            </Link>
-            <ChevronRight size={12} className="text-slate-400 shrink-0" />
-            <span className="text-slate-400 truncate">{categoria}</span>
-            <ChevronRight size={12} className="text-slate-400 shrink-0" />
-            <span className="font-semibold text-slate-800 truncate font-mono">{codigo}</span>
-          </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+        {/* HERO BANNER: Encabezado del Activo */}
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7 mb-6 relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#002855] via-[#0d3b6e] to-[#1a5fb4]" />
 
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Acciones de la ficha */}
+          <div className="flex flex-wrap items-center justify-end gap-2 mb-4">
             <button
               type="button"
               onClick={() => imprimirEtiquetaActivo(asset)}
@@ -632,20 +710,13 @@ export default function PaginaFichaActivo() {
             <button
               type="button"
               onClick={() => setShowEditForm(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#002855] hover:bg-blue-900 rounded-lg transition-colors shadow-xs"
             >
               <Edit3 size={13} />
               Editar Activo
             </button>
           </div>
-        </div>
-      </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-        {/* HERO BANNER: Encabezado del Activo */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7 mb-6 relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600" />
-          
           <div className="flex flex-col lg:flex-row gap-6 items-start justify-between">
             {/* Foto principal + QR */}
             <div className="flex items-center gap-4 sm:gap-5 w-full lg:w-auto">
@@ -664,7 +735,7 @@ export default function PaginaFichaActivo() {
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap mb-1">
-                  <span className="text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+                  <span className="text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded bg-[#002855]/5 text-[#002855] border-[#002855]/20">
                     {categoria}
                   </span>
                   <span className="text-xs text-slate-500 font-medium">
@@ -678,7 +749,7 @@ export default function PaginaFichaActivo() {
 
                 <div className="flex items-center gap-2.5 mt-2 flex-wrap">
                   <div className="flex items-center bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-mono font-bold text-slate-800">
-                    <Tag size={12} className="text-blue-600 mr-1.5" />
+                    <Tag size={12} className="text-[#002855] mr-1.5" />
                     {codigo}
                     <button
                       type="button"
@@ -707,7 +778,7 @@ export default function PaginaFichaActivo() {
             <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 w-full lg:w-auto pt-4 lg:pt-0 border-t lg:border-t-0 border-slate-100">
               <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3 flex-1 sm:min-w-[160px]">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1 flex items-center gap-1">
-                  <Building2 size={12} className="text-blue-500" /> Sede & Ubicación
+                  <Building2 size={12} className="text-[#002855]" /> Sede & Ubicación
                 </span>
                 <p className="text-xs font-bold text-slate-800 truncate" title={sede}>{sede}</p>
                 <p className="text-[11px] text-slate-500 truncate" title={`${area} • ${ubicacion}`}>{area} • {ubicacion}</p>
@@ -724,10 +795,18 @@ export default function PaginaFichaActivo() {
               </div>
 
               {qrUrl && (
-                <div className="hidden sm:flex flex-col items-center justify-center p-2 rounded-xl bg-slate-50 border border-slate-200/80 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleOpenQrModal}
+                  className="hidden sm:flex flex-col items-center justify-center p-2 rounded-xl bg-[#002855]/5 border border-[#002855]/20 hover:bg-[#002855]/10 hover:border-[#002855]/40 transition-all cursor-zoom-in group/qr shrink-0"
+                  title="Ampliar código QR"
+                >
                   <img src={qrUrl} alt="QR" className="w-14 h-14 object-contain rounded" />
-                  <span className="text-[8px] font-bold text-slate-400 uppercase tracking-wider mt-0.5">QR Activo</span>
-                </div>
+                  <span className="text-[8px] font-bold text-[#002855] uppercase tracking-wider mt-0.5 flex items-center gap-1">
+                    QR Activo
+                    <Maximize2 size={9} className="opacity-0 group-hover/qr:opacity-100 transition-opacity" />
+                  </span>
+                </button>
               )}
             </div>
           </div>
@@ -738,7 +817,7 @@ export default function PaginaFichaActivo() {
               onClick={() => setActiveTab('general')}
               className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
                 activeTab === 'general'
-                  ? 'bg-blue-50 text-blue-700 border border-blue-200 shadow-xs'
+                  ? 'bg-[#002855]/5 text-[#002855] border-[#002855]/20 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
@@ -750,7 +829,7 @@ export default function PaginaFichaActivo() {
               onClick={() => setActiveTab('tecnica')}
               className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
                 activeTab === 'tecnica'
-                  ? 'bg-blue-50 text-blue-700 border border-blue-200 shadow-xs'
+                  ? 'bg-[#002855]/5 text-[#002855] border-[#002855]/20 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
@@ -762,7 +841,7 @@ export default function PaginaFichaActivo() {
               onClick={() => setActiveTab('asignaciones')}
               className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
                 activeTab === 'asignaciones'
-                  ? 'bg-blue-50 text-blue-700 border border-blue-200 shadow-xs'
+                  ? 'bg-[#002855]/5 text-[#002855] border-[#002855]/20 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
@@ -774,7 +853,7 @@ export default function PaginaFichaActivo() {
               onClick={() => setActiveTab('historial')}
               className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
                 activeTab === 'historial'
-                  ? 'bg-blue-50 text-blue-700 border border-blue-200 shadow-xs'
+                  ? 'bg-[#002855]/5 text-[#002855] border-[#002855]/20 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
@@ -786,7 +865,7 @@ export default function PaginaFichaActivo() {
               onClick={() => setActiveTab('mantenimiento')}
               className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
                 activeTab === 'mantenimiento'
-                  ? 'bg-blue-50 text-blue-700 border border-blue-200 shadow-xs'
+                  ? 'bg-[#002855]/5 text-[#002855] border-[#002855]/20 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
@@ -798,7 +877,7 @@ export default function PaginaFichaActivo() {
               onClick={() => setActiveTab('documentos')}
               className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
                 activeTab === 'documentos'
-                  ? 'bg-blue-50 text-blue-700 border border-blue-200 shadow-xs'
+                  ? 'bg-[#002855]/5 text-[#002855] border-[#002855]/20 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
@@ -817,7 +896,7 @@ export default function PaginaFichaActivo() {
               {/* Información Principal */}
               <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs">
                 <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider mb-4 flex items-center gap-2">
-                  <Package size={16} className="text-blue-600" />
+                  <Package size={16} className="text-[#002855]" />
                   Identificación del Activo
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
@@ -827,7 +906,7 @@ export default function PaginaFichaActivo() {
                   </div>
                   <div>
                     <span className="text-slate-400 block font-medium mb-1">Código Patrimonial</span>
-                    <p className="font-mono font-bold text-blue-600">{codigo}</p>
+                    <p className="font-mono font-bold text-[#002855]">{codigo}</p>
                   </div>
                   <div>
                     <span className="text-slate-400 block font-medium mb-1">Marca</span>
@@ -909,13 +988,13 @@ export default function PaginaFichaActivo() {
               <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                    <ImageIcon size={16} className="text-indigo-600" />
+                    <ImageIcon size={16} className="text-[#002855]" />
                     Fotografías
                   </h3>
                   <button
                     type="button"
                     onClick={() => setShowEditForm(true)}
-                    className="text-xs font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1"
+                    className="text-xs font-semibold text-[#002855] hover:text-[#002855] flex items-center gap-1"
                   >
                     <Plus size={13} />
                     Gestionar
@@ -973,7 +1052,7 @@ export default function PaginaFichaActivo() {
                 <div className="pt-2 border-t border-slate-100">
                   <span className="text-slate-400 block font-medium mb-0.5">Responsable Actual</span>
                   <div className="flex items-center gap-2 mt-1">
-                    <div className="w-7 h-7 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs">
+                    <div className="w-7 h-7 rounded-full bg-[#002855]/10 text-[#002855] flex items-center justify-center font-bold text-xs">
                       {responsable.charAt(0).toUpperCase()}
                     </div>
                     <div>
@@ -981,7 +1060,7 @@ export default function PaginaFichaActivo() {
                       <button
                         type="button"
                         onClick={() => setShowAssignModal(true)}
-                        className="text-[11px] text-blue-600 hover:underline font-medium"
+                        className="text-[11px] text-[#002855] hover:underline font-medium"
                       >
                         Cambiar custodio
                       </button>
@@ -998,7 +1077,7 @@ export default function PaginaFichaActivo() {
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-6">
             <div>
               <h3 className="text-base font-bold text-slate-900 mb-1 flex items-center gap-2">
-                <Cpu size={18} className="text-blue-600" />
+                <Cpu size={18} className="text-[#002855]" />
                 Características Técnicas Especializadas
               </h3>
               <p className="text-xs text-slate-500">Parámetros específicos configurados para este tipo de activo patrimonial.</p>
@@ -1012,7 +1091,7 @@ export default function PaginaFichaActivo() {
                 <button
                   type="button"
                   onClick={() => setShowEditForm(true)}
-                  className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 font-semibold rounded-lg text-xs transition-colors"
+                  className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#002855]/5 text-[#002855] hover:bg-[#002855]/10 font-semibold rounded-lg text-xs transition-colors"
                 >
                   <Edit3 size={13} />
                   Agregar especificaciones
@@ -1055,7 +1134,7 @@ export default function PaginaFichaActivo() {
                   {asset.ip_address && (
                     <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
                       <span className="text-slate-400 font-medium block mb-1">Dirección IP</span>
-                      <p className="font-mono font-semibold text-blue-700">{asset.ip_address}</p>
+                      <p className="font-mono font-semibold text-[#002855]">{asset.ip_address}</p>
                     </div>
                   )}
 
@@ -1157,7 +1236,7 @@ export default function PaginaFichaActivo() {
             {/* Custodio actual y acciones */}
             <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="flex items-center gap-4">
-                <div className="w-14 h-14 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 font-bold text-xl shrink-0">
+                <div className="w-14 h-14 rounded-2xl bg-[#002855]/5 border border-[#002855]/20 flex items-center justify-center text-[#002855] font-bold text-xl shrink-0">
                   {responsable.charAt(0).toUpperCase()}
                 </div>
                 <div>
@@ -1175,7 +1254,7 @@ export default function PaginaFichaActivo() {
                 <button
                   type="button"
                   onClick={() => setShowAssignModal(true)}
-                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors"
+                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#002855] hover:bg-blue-900 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors"
                 >
                   <Users size={14} />
                   Reasignar Custodio
@@ -1183,7 +1262,7 @@ export default function PaginaFichaActivo() {
                 <button
                   type="button"
                   onClick={() => setShowTransferModal(true)}
-                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-semibold transition-colors"
+                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#002855]/5 hover:bg-[#002855]/10 text-[#002855] border border-[#002855]/20 rounded-xl text-xs font-semibold transition-colors"
                 >
                   <ArrowRightLeft size={14} />
                   Transferir Sede
@@ -1339,7 +1418,7 @@ export default function PaginaFichaActivo() {
         {activeTab === 'historial' && (
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
             <h3 className="text-base font-bold text-slate-900 mb-1 flex items-center gap-2">
-              <History size={18} className="text-blue-600" />
+              <History size={18} className="text-[#002855]" />
               Línea de Tiempo y Trazabilidad Cronológica
             </h3>
             <p className="text-xs text-slate-500 mb-6">Registro detallado de cambios, ediciones y operaciones efectuadas sobre el activo.</p>
@@ -1348,7 +1427,7 @@ export default function PaginaFichaActivo() {
               <div className="relative pl-6 space-y-6 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
                 {auditLogs.map((log) => (
                   <div key={log.id} className="relative group">
-                    <span className="absolute -left-6 top-1 w-3 h-3 rounded-full bg-blue-600 ring-4 ring-white" />
+                    <span className="absolute -left-6 top-1 w-3 h-3 rounded-full bg-[#002855] ring-4 ring-white" />
                     <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 text-xs">
                       <div className="flex items-center justify-between gap-2 mb-1">
                         <span className="font-bold text-slate-800 uppercase tracking-wide">
@@ -1456,7 +1535,7 @@ export default function PaginaFichaActivo() {
             <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex items-center justify-between">
               <div>
                 <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                  <FileText size={18} className="text-blue-600" />
+                  <FileText size={18} className="text-[#002855]" />
                   Expediente y Documentación del Activo
                 </h3>
                 <p className="text-xs text-slate-500">Facturas, manuales de usuario, pólizas de garantía y actas de asignación.</p>
@@ -1465,7 +1544,7 @@ export default function PaginaFichaActivo() {
               <button
                 type="button"
                 onClick={() => setShowDocModal(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#002855] hover:bg-blue-900 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors"
               >
                 <Plus size={14} />
                 Adjuntar Documento
@@ -1478,7 +1557,7 @@ export default function PaginaFichaActivo() {
                   <div key={doc.id} className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col justify-between">
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-2">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-[#002855]/5 text-[#002855] border-[#002855]/20">
                           {doc.tipo_documento}
                         </span>
                         <span className="text-[10px] text-slate-400">
@@ -1530,7 +1609,7 @@ export default function PaginaFichaActivo() {
       {/* MODAL RÁPIDO DE ASIGNACIÓN */}
       {showAssignModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-xs">
-          <div className="bg-white w-full max-w-md rounded-2xl p-6 shadow-xl border border-slate-200 space-y-4">
+          <div className="bg-white w-full max-w-md rounded-2xl p-6 shadow-xl border border-slate-200 space-y-4 max-h-[80dvh] overflow-y-auto">
             <h3 className="text-base font-bold text-slate-900">Reasignar Custodio del Activo</h3>
             <p className="text-xs text-slate-500">Selecciona el nuevo colaborador responsable de la custodia del bien.</p>
 
@@ -1540,7 +1619,7 @@ export default function PaginaFichaActivo() {
                 <select
                   value={selectedUserId}
                   onChange={(e) => setSelectedUserId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-[#002855]"
                   required
                 >
                   <option value="">Selecciona un usuario...</option>
@@ -1555,7 +1634,7 @@ export default function PaginaFichaActivo() {
                 <select
                   value={assignCondicion}
                   onChange={(e) => setAssignCondicion(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-[#002855]"
                 >
                   <option value="Excelente">Excelente</option>
                   <option value="Bueno">Bueno</option>
@@ -1570,7 +1649,7 @@ export default function PaginaFichaActivo() {
                   value={assignNotes}
                   onChange={(e) => setAssignNotes(e.target.value)}
                   rows={2}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-[#002855]"
                   placeholder="Detalles de entrega, accesorios incluidos..."
                 />
               </div>
@@ -1585,7 +1664,7 @@ export default function PaginaFichaActivo() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold shadow-xs"
+                  className="px-4 py-2 bg-[#002855] hover:bg-blue-900 text-white rounded-xl font-semibold shadow-xs"
                 >
                   Confirmar Asignación
                 </button>
@@ -1598,7 +1677,7 @@ export default function PaginaFichaActivo() {
       {/* MODAL RÁPIDO DE TRANSFERENCIA */}
       {showTransferModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-xs">
-          <div className="bg-white w-full max-w-md rounded-2xl p-6 shadow-xl border border-slate-200 space-y-4">
+          <div className="bg-white w-full max-w-md rounded-2xl p-6 shadow-xl border border-slate-200 space-y-4 max-h-[80dvh] overflow-y-auto">
             <h3 className="text-base font-bold text-slate-900">Transferir Activo a Otra Sede</h3>
             <p className="text-xs text-slate-500">Registra el traslado físico del bien patrimonial hacia una nueva sede.</p>
 
@@ -1608,7 +1687,7 @@ export default function PaginaFichaActivo() {
                 <select
                   value={targetLocationId}
                   onChange={(e) => setTargetLocationId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-[#002855]"
                   required
                 >
                   <option value="">Selecciona la sede...</option>
@@ -1623,7 +1702,7 @@ export default function PaginaFichaActivo() {
                 <select
                   value={targetAreaId}
                   onChange={(e) => setTargetAreaId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-[#002855]"
                 >
                   <option value="">(Opcional) Selecciona área...</option>
                   {allAreas.filter(a => !targetLocationId || a.location_id === targetLocationId).map(a => (
@@ -1638,7 +1717,7 @@ export default function PaginaFichaActivo() {
                   value={transferReason}
                   onChange={(e) => setTransferReason(e.target.value)}
                   rows={2}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-[#002855]"
                   placeholder="Justificación del traslado, reemplazo, necesidad operativa..."
                   required
                 />
@@ -1654,7 +1733,7 @@ export default function PaginaFichaActivo() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold shadow-xs"
+                  className="px-4 py-2 bg-[#002855] hover:bg-blue-900 text-white rounded-xl font-semibold shadow-xs"
                 >
                   Registrar Traslado
                 </button>
@@ -1667,7 +1746,7 @@ export default function PaginaFichaActivo() {
       {/* MODAL RÁPIDO DE ADJUNTAR DOCUMENTO */}
       {showDocModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-xs">
-          <div className="bg-white w-full max-w-md rounded-2xl p-6 shadow-xl border border-slate-200 space-y-4">
+          <div className="bg-white w-full max-w-md rounded-2xl p-6 shadow-xl border border-slate-200 space-y-4 max-h-[80dvh] overflow-y-auto">
             <h3 className="text-base font-bold text-slate-900">Adjuntar Documento al Expediente</h3>
             <p className="text-xs text-slate-500">Registra un archivo de soporte (factura, acta firmada, manual o garantía).</p>
 
@@ -1677,7 +1756,7 @@ export default function PaginaFichaActivo() {
                 <select
                   value={docType}
                   onChange={(e) => setDocType(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-[#002855]"
                 >
                   <option value="factura">Factura de Compra</option>
                   <option value="garantia">Póliza / Certificado de Garantía</option>
@@ -1695,7 +1774,7 @@ export default function PaginaFichaActivo() {
                   type="text"
                   value={docTitle}
                   onChange={(e) => setDocTitle(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-[#002855]"
                   placeholder="Ej: Factura Proveedor F001-4928"
                   required
                 />
@@ -1707,7 +1786,7 @@ export default function PaginaFichaActivo() {
                   type="url"
                   value={docUrl}
                   onChange={(e) => setDocUrl(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-[#002855]"
                   placeholder="https://..."
                   required
                 />
@@ -1723,7 +1802,7 @@ export default function PaginaFichaActivo() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold shadow-xs"
+                  className="px-4 py-2 bg-[#002855] hover:bg-blue-900 text-white rounded-xl font-semibold shadow-xs"
                 >
                   Guardar Documento
                 </button>
@@ -1736,7 +1815,7 @@ export default function PaginaFichaActivo() {
       {/* MODAL RÁPIDO DE REGISTRO DE MANTENIMIENTO */}
       {showMaintModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-xs">
-          <div className="bg-white w-full max-w-lg rounded-2xl p-6 shadow-xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
+          <div className="bg-white w-full max-w-lg rounded-2xl p-6 shadow-xl border border-slate-200 space-y-4 max-h-[80vh] overflow-y-auto">
             <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
               <Wrench size={18} className="text-amber-600" />
               Registrar Mantenimiento o Incidencia
@@ -1868,6 +1947,48 @@ export default function PaginaFichaActivo() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* VISOR AMPLIADO DEL CÓDIGO QR */}
+      {showQrModal && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm"
+          onClick={() => setShowQrModal(false)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 sm:p-8 max-w-sm w-full text-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <div className="text-left">
+                <p className="text-[10px] font-bold text-[#002855] uppercase tracking-[0.14em]">Código QR Patrimonial</p>
+                <p className="text-xs font-mono font-bold text-slate-700 mt-0.5">{codigo}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowQrModal(false)}
+                className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
+                title="Cerrar"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="bg-white border-2 border-[#002855]/15 rounded-xl p-4 inline-block">
+              {qrUrlLarge ? (
+                <img src={qrUrlLarge} alt="QR ampliado" className="w-56 h-56 sm:w-64 sm:h-64 object-contain" />
+              ) : (
+                <div className="w-56 h-56 sm:w-64 sm:h-64 flex items-center justify-center">
+                  <Package size={40} className="text-slate-300 animate-pulse" />
+                </div>
+              )}
+            </div>
+
+            <p className="text-xs font-semibold text-slate-700 mt-4 truncate" title={nombre}>{nombre}</p>
+            <p className="text-[11px] text-slate-500 mt-0.5">{sede}{area ? ` • ${area}` : ''}</p>
+            <p className="text-[10px] text-slate-400 mt-3">Apunta la cámara o pistola lectora al código para validar el activo</p>
           </div>
         </div>
       )}

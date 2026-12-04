@@ -104,9 +104,11 @@ export default function PaginaConfiguracion() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Filtrar pestañas a las que el usuario tiene acceso
-  const availableTabs = CONFIG_TABS.filter(
-    tab => tab.permission === 'settings' || hasPermission(tab.permission)
-  );
+  const availableTabs = CONFIG_TABS.filter(tab => {
+    if (tab.permission === 'settings') return hasPermission('settings');
+    if (tab.id === 'diagnostico') return hasPermission('diagnostic') || hasPermission('settings');
+    return hasPermission(tab.permission);
+  });
 
   const initialTab = searchParams.get('tab') || 'general';
   const [activeTab, setActiveTab] = useState<string>(() => {
@@ -129,8 +131,12 @@ export default function PaginaConfiguracion() {
     const tabFromUrl = searchParams.get('tab');
     if (tabFromUrl && availableTabs.some(t => t.id === tabFromUrl)) {
       setActiveTab(tabFromUrl);
+      return;
     }
-  }, [searchParams, availableTabs]);
+    if (!availableTabs.some(t => t.id === activeTab)) {
+      setActiveTab(availableTabs[0]?.id || 'general');
+    }
+  }, [searchParams, availableTabs, activeTab]);
 
   const currentTabInfo = CONFIG_TABS.find(t => t.id === activeTab);
 
@@ -274,7 +280,7 @@ export default function PaginaConfiguracion() {
           </div>
         )}
 
-        {activeTab === 'diagnostico' && (
+        {activeTab === 'diagnostico' && (hasPermission('diagnostic') || hasPermission('settings')) && (
           <div className="p-4 sm:p-6 max-w-7xl mx-auto">
             <DiagnosticPanel />
           </div>

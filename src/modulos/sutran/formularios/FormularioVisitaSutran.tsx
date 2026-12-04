@@ -5,6 +5,7 @@ import type { SutranVisit, Location } from '../../../compartido/servicios/supaba
 import { notifySutranVisitScheduled } from '../../../compartido/servicios/notificaciones';
 import BaseForm, { FormSection, FormField, FormInput, FormSelect, FormTextarea } from '../../../compartido/componentes/formularios/FormularioBase';
 import { useNotify } from '../../../compartido/ganchos/useNotificar';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
 
 interface SutranVisitFormProps {
   visit?: SutranVisit;
@@ -14,6 +15,7 @@ interface SutranVisitFormProps {
 
 export default function SutranVisitForm({ visit, onSave, onClose }: SutranVisitFormProps) {
   const { success: notifySuccess } = useNotify();
+  const allowedLocations = useAllowedLocations();
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [locations, setLocations] = useState<Location[]>([]);
@@ -96,20 +98,21 @@ export default function SutranVisitForm({ visit, onSave, onClose }: SutranVisitF
 
   const fetchLocations = async () => {
     try {
-      const { error } = await supabase
+      if (allowedLocations !== null && allowedLocations.length === 0) {
+        setLocations([]);
+        return;
+      }
+      let query = supabase
         .from('locations')
         .select('*')
         .order('name');
+      if (allowedLocations !== null && allowedLocations.length > 0) {
+        query = query.in('id', allowedLocations);
+      }
+      const { data, error } = await query;
 
-      if (!error) {
-        const { data } = await supabase
-          .from('locations')
-          .select('*')
-          .order('name');
-
-        if (data) {
-          setLocations(data);
-        }
+      if (!error && data) {
+        setLocations(data);
       }
     } catch (error) {
       console.error('Error al cargar ubicaciones:', error);

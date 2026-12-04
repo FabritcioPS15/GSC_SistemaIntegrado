@@ -336,7 +336,7 @@ export default function TicketDetailModal({ ticket: initialTicket, onClose, onUp
 
     return (
         <ModalOverlay className="bg-slate-900/40 backdrop-blur-sm">
-            <div className="bg-white rounded-none shadow-2xl w-full h-full max-h-[95vh] sm:max-h-[85vh] md:max-h-[700px] max-w-5xl flex flex-col overflow-hidden border border-slate-200 animate-in slide-in-from-bottom-8 duration-500">
+            <div className="bg-white rounded-none shadow-2xl w-full h-[calc(100dvh-7rem)] sm:h-[78vh] md:h-[620px] max-w-5xl flex flex-col overflow-hidden border border-slate-200 animate-in slide-in-from-bottom-8 duration-500">
 
                 {/* Header for mobile */}
                 <div className="flex md:hidden bg-gradient-to-r from-blue-900 to-blue-900 px-4 py-3 items-center justify-between shrink-0">

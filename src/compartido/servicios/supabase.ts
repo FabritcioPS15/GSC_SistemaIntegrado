@@ -84,9 +84,14 @@ if (!supabaseUrl || !supabaseAnonKey) {
 
 
 
+// Auditoría automática de escrituras: desactivada por defecto para reducir
+// el volumen de requests y el crecimiento de la tabla audit_logs.
+// Activar con VITE_AUDIT_ENABLED=true en el archivo .env si se requiere.
+const AUDIT_ENABLED = import.meta.env.VITE_AUDIT_ENABLED === 'true';
+
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   global: {
-    fetch: createAuditedFetch(supabaseUrl, supabaseAnonKey),
+    fetch: AUDIT_ENABLED ? createAuditedFetch(supabaseUrl, supabaseAnonKey) : fetch,
   },
 });
 

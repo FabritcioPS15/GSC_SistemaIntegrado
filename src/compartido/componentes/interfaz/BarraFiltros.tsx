@@ -1,4 +1,5 @@
-import { X, Filter, ChevronDown, ChevronUp, SlidersHorizontal } from 'lucide-react';
+import { X, Filter, ChevronDown, ChevronUp } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import FilterSelect from './SelectorFiltro';
 
 export interface FilterOption {
@@ -27,8 +28,6 @@ interface FilterBarProps {
   onChange: (key: string, value: string | string[]) => void;
   onClearAll?: () => void;
   hideClearButton?: boolean;
-  /** Mostrar botón de expandir/colapsar filtros */
-  showToggle?: boolean;
 }
 
 export default function FilterBar({
@@ -37,7 +36,6 @@ export default function FilterBar({
   onChange,
   onClearAll,
   hideClearButton = false,
-  showToggle = true,
 }: FilterBarProps) {
   const hasActiveFilters = filters.some(f => {
     const v = values[f.key];
@@ -48,42 +46,35 @@ export default function FilterBar({
   // Contar filtros activos para mostrar indicador
   const activeFilterCount = Object.values(values).flat().filter(Boolean).length;
 
+  // Colapsar automáticamente cuando los filtros ocupan más de una fila
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const [needsCollapse, setNeedsCollapse] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+
+  useEffect(() => {
+    const el = filtersRef.current;
+    if (!el) return;
+    const measure = () => {
+      // Una fila de filtros mide ~44px; si el contenido natural supera eso, hay desborde
+      setNeedsCollapse(el.scrollHeight > 52);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [filters.length]);
+
+  const collapsed = needsCollapse && !expanded;
+
   return (
     <>
-      {/* Botón de toggle para colapsar/expandir filtros */}
-      {showToggle && filters.length > 0 && (
-        <button
-          onClick={() => {
-            // Toggle: si hay filtros activos, los colapsamos, si no, los expandimos
-            const allExpanded = Object.keys(values).length === 0;
-            if (allExpanded) {
-              // Expandir todos
-              filters.forEach(f => onChange(f.key, ''));
-            } else {
-              // Colapsar todos
-              filters.forEach(f => onChange(f.key, f.multiple !== false ? [] : ''));
-            }
-          }}
-          className={`flex items-center gap-2 px-3 py-2 text-[10px] font-semibold border rounded-lg transition-all ${
-            hasActiveFilters 
-              ? 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100' 
-              : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-          }`}
-          title={hasActiveFilters ? 'Colapsar filtros' : 'Expandir filtros'}
-        >
-          <SlidersHorizontal size={14} />
-          <span className="hidden md:inline">Filtros</span>
-          {activeFilterCount > 0 && (
-            <span className="bg-blue-600 text-white text-[9px] px-1.5 py-0.5 rounded-full font-bold shrink-0">
-              {activeFilterCount}
-            </span>
-          )}
-        </button>
-      )}
-
       {/* Filtros */}
-      <div className={`flex flex-wrap items-center gap-2 ${showToggle ? 'ml-2' : ''}`}>
-        {filters.map(f => {
+      <div className="relative flex-1 min-w-0">
+        <div
+          ref={filtersRef}
+          className={`flex flex-wrap items-center gap-2 transition-all duration-300 ${collapsed ? 'max-h-[46px] overflow-hidden' : ''}`}
+        >
+          {filters.map(f => {
           // Por defecto todos los filtros son multi-select (multiple=true)
           // a menos que se pase explícitamente multiple=false
           const isMultiple = f.multiple !== false;
@@ -105,14 +96,35 @@ export default function FilterBar({
               ))}
             </FilterSelect>
           );
-        })}
+          })}
+        </div>
+
+        {/* Fundido + toggle cuando está colapsado */}
+        {needsCollapse && (
+          <>
+            {collapsed && (
+              <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-white to-transparent pointer-events-none" />
+            )}
+            <button
+              type="button"
+              onClick={() => setExpanded(e => !e)}
+              className="mt-1 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-[#002855] hover:text-blue-700 transition-colors"
+            >
+              {expanded ? (
+                <><ChevronUp size={13} /> Mostrar menos filtros</>
+              ) : (
+                <><ChevronDown size={13} /> Mostrar más filtros</>
+              )}
+            </button>
+          </>
+        )}
       </div>
 
       {/* Botón de limpiar filtros */}
       {!hideClearButton && hasActiveFilters && onClearAll && (
         <button
           onClick={onClearAll}
-          className="w-full md:w-auto flex items-center justify-center p-3 text-rose-500 hover:bg-rose-50 rounded-lg transition-colors border border-transparent hover:border-rose-200"
+          className="w-full md:w-auto flex items-center justify-center px-3 h-10 text-rose-500 hover:bg-rose-50 rounded-lg transition-colors border border-transparent hover:border-rose-200"
           title="Limpiar Filtros"
         >
           <X size={18} className="md:block hidden" />
@@ -122,7 +134,7 @@ export default function FilterBar({
 
       {/* Indicador visual de filtros activos */}
       {hasActiveFilters && (
-        <div className="ml-2 px-3 py-1.5 bg-blue-50 border border-blue-200 rounded-full flex items-center gap-2">
+        <div className="ml-2 h-10 px-3 bg-blue-50 border border-blue-200 rounded-full flex items-center gap-2">
           <Filter size={14} className="text-blue-600" />
           <span className="text-[10px] font-semibold text-blue-700">{activeFilterCount} filtros activos</span>
         </div>

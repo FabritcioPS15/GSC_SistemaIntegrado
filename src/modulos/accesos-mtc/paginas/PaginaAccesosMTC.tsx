@@ -4,6 +4,7 @@ import { supabase } from '../../../compartido/servicios/supabase';
 import { generatePDF, generateExcel } from '../../../compartido/utilidades/utilidadesExportacion';
 import MTCAccesoForm from '../formularios/FormularioAccesoMTC';
 import { useAuth } from '../../../aplicacion/proveedores/ContextoAutenticacion';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
 import { useNotify } from '../../../compartido/ganchos/useNotificar';
 import Pagination from '../../../compartido/componentes/interfaz/Paginacion';
 import LoadingSpinner from '../../../compartido/componentes/interfaz/IndicadorCarga';
@@ -51,6 +52,7 @@ type ViewType = 'list' | 'form';
 
 export default function MTCAccesos() {
   const { canEdit } = useAuth();
+  const allowedLocations = useAllowedLocations();
   const { confirm, error: notifyError, success: notifySuccess } = useNotify();
   const [view, setView] = useState<ViewType>('list');
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('table');
@@ -89,7 +91,11 @@ export default function MTCAccesos() {
     }
 
     if (data) {
-      const accesosData = data as MTCAcceso[];
+      let accesosData = data as MTCAcceso[];
+      // Filtrado por sede permitida (los accesos sin sede son globales)
+      if (allowedLocations !== null) {
+        accesosData = accesosData.filter(r => !r.location_id || allowedLocations.includes(r.location_id));
+      }
       const locationIds = [...new Set(accesosData.map(r => r.location_id).filter(Boolean))];
 
       if (locationIds.length > 0) {

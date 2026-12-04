@@ -4,6 +4,7 @@ import { supabase, Location, BranchAudit } from '../../../compartido/servicios/s
 import { AUDIT_QUESTIONS } from '../../../compartido/servicios/preguntasAuditoria';
 import BaseForm, { FormSection, FormField, FormInput, FormSelect, FormTextarea } from '../../../compartido/componentes/formularios/FormularioBase';
 import { useNotify } from '../../../compartido/ganchos/useNotificar';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
 
 type AuditFormProps = {
     onClose: () => void;
@@ -13,6 +14,7 @@ type AuditFormProps = {
 
 export default function AuditForm({ onClose, onSave, editAudit }: AuditFormProps) {
     const { success: notifySuccess } = useNotify();
+    const allowedLocations = useAllowedLocations();
     const [loading, setLoading] = useState(false);
     const [locations, setLocations] = useState<Location[]>([]);
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -36,10 +38,18 @@ export default function AuditForm({ onClose, onSave, editAudit }: AuditFormProps
     }, []);
 
     const fetchLocations = async () => {
-        const { data } = await supabase
+        if (allowedLocations !== null && allowedLocations.length === 0) {
+            setLocations([]);
+            return;
+        }
+        let query = supabase
             .from('locations')
             .select('*')
             .order('name');
+        if (allowedLocations !== null && allowedLocations.length > 0) {
+            query = query.in('id', allowedLocations);
+        }
+        const { data } = await query;
         if (data) setLocations(data);
     };
 

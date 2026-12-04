@@ -3,6 +3,7 @@ import { Shield, Eye, EyeOff } from 'lucide-react';
 import { supabase, Location } from '../../../compartido/servicios/supabase';
 import BaseForm, { FormSection, FormField, FormInput, FormSelect, FormTextarea } from '../../../compartido/componentes/formularios/FormularioBase';
 import { useNotify } from '../../../compartido/ganchos/useNotificar';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
 
 type MTCAccesoType = {
   id: string;
@@ -28,6 +29,7 @@ type MTCAccesoFormProps = {
 
 export default function MTCAccesoForm({ onClose, onSave, editAcceso }: MTCAccesoFormProps) {
   const { success: notifySuccess } = useNotify();
+  const allowedLocations = useAllowedLocations();
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [showPassword, setShowPassword] = useState(false);
@@ -48,7 +50,11 @@ export default function MTCAccesoForm({ onClose, onSave, editAcceso }: MTCAcceso
   }, []);
 
   const fetchLocations = async () => {
-    const { data } = await supabase.from('locations').select('*').eq('is_active', true).order('name');
+    let query = supabase.from('locations').select('*').eq('is_active', true).order('name');
+    if (allowedLocations !== null && allowedLocations.length > 0) {
+      query = query.in('id', allowedLocations);
+    }
+    const { data } = await query;
     if (data) {
       setLocations(data);
     }

@@ -154,7 +154,7 @@ export default function TemplateManager({ templates, onSaveTemplate, onClose }: 
   if (!editingTemplate) {
     return (
       <ModalOverlay className="bg-slate-900/40 backdrop-blur-sm">
-        <div className="bg-white w-full h-full md:h-[90vh] max-w-full sm:max-w-4xl rounded-none shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-300 border border-slate-200"
+        <div className="bg-white w-full h-[calc(100dvh-7rem)] md:h-[78vh] max-w-full sm:max-w-4xl rounded-none shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-300 border border-slate-200"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="bg-gradient-to-r from-blue-900 to-blue-900 px-5 py-4 flex items-center justify-between shrink-0">
@@ -250,7 +250,7 @@ export default function TemplateManager({ templates, onSaveTemplate, onClose }: 
 
   return (
     <ModalOverlay className="bg-slate-900/40 backdrop-blur-sm">
-      <div className="bg-white w-full h-full md:h-[90vh] max-w-full sm:max-w-6xl rounded-none shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-300 border border-slate-200"
+      <div className="bg-white w-full h-[calc(100dvh-7rem)] md:h-[78vh] max-w-full sm:max-w-6xl rounded-none shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-300 border border-slate-200"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="bg-gradient-to-r from-blue-900 to-blue-900 px-5 py-4 flex items-center justify-between shrink-0">

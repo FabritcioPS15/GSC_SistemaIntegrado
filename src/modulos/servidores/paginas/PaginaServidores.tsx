@@ -6,6 +6,8 @@ import { supabase, Server, Location } from '../../../compartido/servicios/supaba
 import { BUSINESS_TYPE_LABELS } from '../../../compartido/tipos/inventario.tipos.ts';
 import { generatePDF, generateExcel } from '../../../compartido/utilidades/utilidadesExportacion';
 import { useAuth } from '../../../aplicacion/proveedores/ContextoAutenticacion';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
+import { rubroOptionsFromLocations } from '../../../compartido/utilidades/utilidadesFiltros';
 import ServerForm from '../formularios/FormularioServidor';
 import Pagination from '../../../compartido/componentes/interfaz/Paginacion';
 import DetailModal, {
@@ -46,6 +48,7 @@ interface ServerStats {
 export default function Servers() {
 
   const { canEdit } = useAuth();
+  const allowedLocations = useAllowedLocations();
   const { success: notifySuccess, info: notifyInfo, confirm, error: notifyError } = useNotify();
 
   const [servers, setServers] = useState<Server[]>([]);
@@ -93,10 +96,21 @@ export default function Servers() {
   }, []);
 
   const fetchServers = async () => {
-    const { data, error } = await supabase
+    let query = supabase
       .from('servers')
       .select('*, locations(*)')
       .order('created_at', { ascending: false });
+
+    if (allowedLocations !== null) {
+      if (allowedLocations.length === 0) {
+        setServers([]);
+        calculateStats([]);
+        return;
+      }
+      query = query.in('location_id', allowedLocations);
+    }
+
+    const { data, error } = await query;
 
     if (!error && data) {
       setServers(data as Server[]);
@@ -120,7 +134,15 @@ export default function Servers() {
   };
 
   const fetchLocations = async () => {
-    const { data } = await supabase.from('locations').select('*, companies(id, name)').eq('is_active', true).order('name');
+    if (allowedLocations !== null && allowedLocations.length === 0) {
+      setLocations([]);
+      return;
+    }
+    let query = supabase.from('locations').select('*, companies(id, name)').eq('is_active', true).order('name');
+    if (allowedLocations !== null && allowedLocations.length > 0) {
+      query = query.in('id', allowedLocations);
+    }
+    const { data } = await query;
     if (data) setLocations(data);
   };
 
@@ -354,7 +376,7 @@ export default function Servers() {
                 icon: Filter,
                 iconClassName: 'text-blue-500',
                 wrapperClassName: 'md:min-w-[220px]',
-                options: Object.entries(BUSINESS_TYPE_LABELS).map(([value, label]) => ({ value, label }))
+                options: rubroOptionsFromLocations(locations)
               },
               {
                 key: 'location',

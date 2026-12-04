@@ -23,6 +23,7 @@ type MultiStepFormProps = {
   children: ReactNode[];
   icon?: ReactNode;
   maxWidth?: string;
+  compact?: boolean;
 };
 
 export default function MultiStepForm({
@@ -36,6 +37,7 @@ export default function MultiStepForm({
   children,
   icon,
   maxWidth = 'max-w-full sm:max-w-[1000px]',
+  compact = false,
 }: MultiStepFormProps) {
   const [currentStep, setCurrentStep] = useState(0);
   const [stepErrors, setStepErrors] = useState<Record<number, string>>({});
@@ -102,7 +104,7 @@ export default function MultiStepForm({
   return (
     <ModalOverlay className="bg-slate-900/40 backdrop-blur-sm">
       <div
-        className={`bg-white w-full max-h-[85dvh] sm:max-h-[90vh] ${maxWidth} rounded-none shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-300 border border-slate-200`}
+        className={`bg-white w-full max-h-[78dvh] sm:max-h-[80vh] ${maxWidth} rounded-none shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-300 border border-slate-200`}
         onClick={(e) => e.stopPropagation()}
       >
         <DetailModalHeader>
@@ -134,7 +136,7 @@ export default function MultiStepForm({
         </DetailModalHeader>
 
         {/* Step indicators */}
-        <div className="bg-slate-50 border-b border-slate-200 px-3 sm:px-6 py-2 sm:py-3 shrink-0">
+        <div className={`bg-slate-50 border-b border-slate-200 ${compact ? 'px-3 py-1.5' : 'px-3 sm:px-6 py-2 sm:py-3'} shrink-0`}>
           <div className="flex items-center justify-center gap-0">
             {steps.map((step, i) => (
               <div key={i} className="flex items-center gap-0">
@@ -168,7 +170,7 @@ export default function MultiStepForm({
         <div
           className="flex-1 flex flex-col min-h-0"
         >
-          <DetailModalBody className="p-2 sm:p-5 md:p-6 lg:p-8">
+          <DetailModalBody className={compact ? 'p-3 sm:p-4' : 'p-2 sm:p-5 md:p-6 lg:p-8'}>
             {error && (
               <div ref={errorRef} className="bg-rose-50 border border-rose-100 p-4 flex items-center gap-3 text-rose-800">
                 <AlertCircle size={20} />
@@ -189,7 +191,7 @@ export default function MultiStepForm({
           </DetailModalBody>
 
           {/* Footer */}
-          <div className="bg-white border-t border-slate-200 px-4 py-3 flex items-center justify-between gap-3 shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className={`bg-white border-t border-slate-200 flex items-center justify-between gap-3 shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${compact ? 'px-3 py-2' : 'px-4 py-3'}`}>
             <div>
               {!isFirst && (
                 <button

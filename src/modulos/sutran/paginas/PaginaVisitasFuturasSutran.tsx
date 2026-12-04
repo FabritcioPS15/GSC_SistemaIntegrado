@@ -4,6 +4,7 @@ import { Calendar, Clock, MapPin, AlertTriangle, RefreshCw, Search } from 'lucid
 import { supabase } from '../../../compartido/servicios/supabase';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../../compartido/componentes/interfaz/Tabla';
 import LoadingSpinner from '../../../compartido/componentes/interfaz/IndicadorCarga';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
 
 interface FutureVisit {
   id: string;
@@ -20,6 +21,7 @@ interface FutureVisit {
 
 export default function SutranFutureVisits() {
   const navigate = useNavigate();
+  const allowedLocations = useAllowedLocations();
   const [visits, setVisits] = useState<FutureVisit[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -30,10 +32,17 @@ export default function SutranFutureVisits() {
       setLoading(true);
 
       // 1. Obtener todas las visitas históricas y las pendientes
-      const { data: allVisits, error } = await supabase
+      if (allowedLocations !== null && allowedLocations.length === 0) {
+        setVisits([]);
+        setLoading(false);
+        return;
+      }
+      let visitsQuery = supabase
         .from('sutran_visits')
         .select('*')
         .order('visit_date', { ascending: false });
+      if (allowedLocations !== null) visitsQuery = visitsQuery.in('location_id', allowedLocations);
+      const { data: allVisits, error } = await visitsQuery;
 
       if (error) throw error;
 

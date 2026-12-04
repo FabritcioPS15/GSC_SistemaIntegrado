@@ -1,15 +1,13 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Package, MapPin, X, Copy, Wrench, AlertTriangle, ArrowRight, Star, Info } from 'lucide-react';
+import { Package, MapPin, X, Copy, Wrench, AlertTriangle, ArrowRight, Star, Info, ChevronDown } from 'lucide-react';
 import { supabase, AssetWithDetails } from '../../../compartido/servicios/supabase';
 import DetailModal, {
   DetailModalHeader,
   DetailModalBody,
-  DetailModalGrid,
-  DetailModalSection,
   DetailModalCard,
   DetailModalRow,
-  StandardModalFooter
+  DetailModalFooter
 } from '../../../compartido/componentes/interfaz/ModalDetalle';
 
 type AssetDetailsProps = {
@@ -22,6 +20,7 @@ export default function AssetDetails({ asset, onClose, onEdit }: AssetDetailsPro
   const navigate = useNavigate();
   const [hasMaintenance, setHasMaintenance] = useState(false);
   const [maintenanceCount, setMaintenanceCount] = useState(0);
+  const [showExtraDetails, setShowExtraDetails] = useState(false);
 
   useEffect(() => {
     const checkMaintenance = async () => {
@@ -91,395 +90,258 @@ export default function AssetDetails({ asset, onClose, onEdit }: AssetDetailsPro
     : 'Sin fecha';
   const createdAt = formatDate(asset.created_at);
   const updatedAt = formatDate(asset.updated_at);
-  const hasTechSpecs = Boolean(asset.processor || asset.ram || asset.capacity || asset.almacenamiento || asset.operating_system || asset.ip_address || asset.anydesk_id);
-  const hasPrinterSpecs = Boolean(asset.tipo_impresion || asset.tecnologia_impresion || asset.velocidad_impresion || asset.resolucion);
-  const hasMobileSpecs = Boolean(asset.imei || asset.operator || asset.data_plan || asset.bateria_estado || asset.accesorios);
+  const handleViewFullFile = () => {
+    onClose();
+    navigate(`/inventory/activo/${asset.id}`);
+  };
+
+  const hasExtraDetails = Boolean(
+    asset.color || asset.cantidad || asset.fecha_adquisicion ||
+    asset.processor || asset.ram || asset.capacity || asset.almacenamiento ||
+    asset.operating_system || asset.imei || asset.operator ||
+    asset.tipo_impresion || asset.tecnologia_impresion || asset.resolucion
+  );
 
   return (
-    <DetailModal maxWidth="5xl" onClose={onClose} closeOnBackdrop>
+    <DetailModal maxWidth="xl" onClose={onClose} closeOnBackdrop>
       <DetailModalHeader>
         <div className="absolute top-0 left-0 w-1 h-full bg-blue-500" />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start gap-2.5 sm:gap-4 min-w-0">
-            <div className="w-9 h-9 sm:w-11 sm:h-11 shrink-0 bg-white/10 border border-white/20 flex items-center justify-center text-white">
-              <Package size={20} />
-            </div>
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 pr-1">
+          <div className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 bg-white/10 border border-white/20 flex items-center justify-center text-white">
+            <Package size={16} />
+          </div>
+          <div className="min-w-0 flex-1">
             <h2
-              className="min-w-0 flex-1 pt-0.5 sm:pt-1 text-sm sm:text-lg md:text-xl font-normal text-white tracking-tight leading-snug line-clamp-2 sm:line-clamp-1"
+              className="min-w-0 text-sm sm:text-base font-normal text-white tracking-tight leading-snug line-clamp-2 sm:line-clamp-1"
               title={assetTitle}
             >
               {assetTitle}
             </h2>
-            <button
-              onClick={onClose}
-              className="p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center shrink-0 text-white/50 hover:text-white hover:bg-white/10 transition-all -mr-1 sm:-mr-2"
-              aria-label="Cerrar detalle"
-            >
-              <X size={22} />
-            </button>
-          </div>
-
-          <div className="mt-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:pl-[60px]">
-            <div className="flex min-w-0 items-center gap-2 border border-white/10 bg-white/10 px-2.5 py-2 sm:px-3">
-              <MapPin size={14} className="shrink-0 text-blue-200" />
-              <div className="min-w-0">
-                <p
-                  className="text-[12px] sm:text-[14px] font-normal text-white leading-tight truncate"
-                  title={assetLocation}
-                >
-                  {assetLocation}
-                </p>
-                {assetArea && (
-                  <p
-                    className="mt-0.5 text-[9px] sm:text-[10px] font-normal text-blue-200/75 truncate"
-                    title={assetArea}
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[9px] sm:text-[10px] font-normal text-blue-200/70">
+              <span className="inline-flex min-w-0 items-center gap-1">
+                <MapPin size={10} className="shrink-0 text-blue-200/50" />
+                <span className="truncate">{assetLocation}{assetArea ? ` • ${assetArea}` : ''}</span>
+              </span>
+              <span className="text-white/20">·</span>
+              <span className="inline-flex items-center gap-1 tabular-nums text-white/50">
+                {asset.codigo_unico || 'S/C'}
+                {asset.codigo_unico && (
+                  <button
+                    type="button"
+                    onClick={() => copyToClipboard(asset.codigo_unico)}
+                    className="p-0.5 text-white/30 hover:text-white/70 transition-colors"
+                    title="Copiar código único"
+                    aria-label="Copiar código único"
                   >
-                    {assetArea}
-                  </p>
+                    <Copy size={10} />
+                  </button>
                 )}
-              </div>
-            </div>
-
-            <div className="flex shrink-0 items-center gap-2 self-start text-white/45 sm:self-auto sm:border-l sm:border-white/10 sm:pl-4">
-              <div className="text-right">
-                <p className="text-[7px] sm:text-[8px] font-normal uppercase tracking-[0.18em] text-white/35">
-                  Código único
-                </p>
-                <p
-                  className="mt-0.5 max-w-[150px] sm:max-w-[190px] truncate tabular-nums text-[11px] sm:text-sm font-normal"
-                  title={asset.codigo_unico || 'S/C'}
-                >
-                  {asset.codigo_unico || 'S/C'}
-                </p>
-              </div>
-              {asset.codigo_unico && (
-                <button
-                  type="button"
-                  onClick={() => copyToClipboard(asset.codigo_unico)}
-                  className="p-1.5 text-white/30 hover:text-white/70 hover:bg-white/10 transition-colors"
-                  title="Copiar código único"
-                  aria-label="Copiar código único"
-                >
-                  <Copy size={12} />
-                </button>
-              )}
-
-              <div className="group relative">
-                <button
-                  type="button"
-                  className="flex h-7 w-7 items-center justify-center rounded-full border border-white/15 text-white/40 hover:text-white hover:bg-white/10 transition-colors"
-                  aria-label="Ver fechas del activo"
-                  aria-describedby="asset-dates-tooltip"
-                >
-                  <Info size={13} />
-                </button>
-                <div
-                  id="asset-dates-tooltip"
-                  role="tooltip"
-                  className="pointer-events-none absolute right-0 top-full z-30 mt-2 w-56 border border-white/10 bg-slate-900 px-3 py-2.5 text-left shadow-xl opacity-0 invisible translate-y-1 transition-all duration-150 group-hover:visible group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:visible group-focus-within:opacity-100 group-focus-within:translate-y-0"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-[9px] font-normal uppercase tracking-wide text-slate-400">Agregado</span>
-                    <span className="text-[11px] font-normal tabular-nums text-white">{createdAt}</span>
-                  </div>
-                  <div className="mt-1.5 flex items-center justify-between gap-3 border-t border-white/10 pt-1.5">
-                    <span className="text-[9px] font-normal uppercase tracking-wide text-slate-400">Modificado</span>
-                    <span className="text-[11px] font-normal tabular-nums text-white">{updatedAt}</span>
-                  </div>
-                </div>
-              </div>
+              </span>
+              <span className="text-white/20">·</span>
+              <span className="group relative inline-flex items-center gap-1 text-white/40">
+                <Info size={10} />
+                <span>Agregado {createdAt} · Modificado {updatedAt}</span>
+              </span>
             </div>
           </div>
+          <button
+            onClick={onClose}
+            className="p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center shrink-0 text-white/50 hover:text-white hover:bg-white/10 transition-all -mr-1 sm:-mr-2"
+            aria-label="Cerrar detalle"
+          >
+            <X size={20} />
+          </button>
         </div>
       </DetailModalHeader>
 
       <DetailModalBody>
-        <DetailModalGrid layout="stack-until-xl">
+        {/* Resumen rápido: solo lo esencial */}
+        <div className="flex flex-wrap items-center gap-2 mb-4">
+          <span className={`px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${colorClasses[status.color] || colorClasses.slate}`}>
+            {status.label}
+          </span>
+          <span className={`px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${getCondicionColor(asset.condicion)}`}>
+            {asset.condicion || 'Bueno'}
+          </span>
+          <span className={`px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${getEstadoUsoColor(asset.estado_uso)}`}>
+            {asset.estado_uso || 'Operativo'}
+          </span>
+        </div>
 
-          {/* Sección 1: Especificaciones */}
-          <DetailModalSection title="Especificaciones">
-            <div className="space-y-2.5 sm:space-y-3">
-              <DetailModalCard className="space-y-2.5 sm:space-y-3">
-                <DetailModalRow label="Estado Operativo">
-                  <span className={`text-[14px] font-semibold ${colorClasses[status.color] || colorClasses.slate}`}>
-                    {status.label}
-                  </span>
-                </DetailModalRow>
-                <DetailModalRow label="Condición">
-                  <span className={`text-[12px] font-semibold px-2 py-0.5 ${getCondicionColor(asset.condicion)}`}>
-                    {asset.condicion || 'Bueno'}
-                  </span>
-                </DetailModalRow>
-                <DetailModalRow label="Estado de Uso">
-                  <span className={`text-[12px] font-semibold px-2 py-0.5 ${getEstadoUsoColor(asset.estado_uso)}`}>
-                    {asset.estado_uso || 'Operativo'}
-                  </span>
-                </DetailModalRow>
-                <DetailModalRow label="Marca / Modelo">
-                  <span className="text-[10px] sm:text-[12px] font-normal text-[#002855] uppercase break-words">
-                    {asset.brand || 'GENÉRICA'} {asset.model || ''}
-                  </span>
-                </DetailModalRow>
-                <DetailModalRow label="Categoría">
-                  <span className="text-[10px] sm:text-[12px] font-normal text-[#002855] uppercase break-words">
-                    {asset.categories?.name || '—'} {asset.subcategories?.name ? `(${asset.subcategories.name})` : ''}
-                  </span>
-                </DetailModalRow>
-              </DetailModalCard>
+        <DetailModalCard className="space-y-2.5 sm:space-y-3">
+          <DetailModalRow label="Marca / Modelo">
+            <span className="text-[11px] sm:text-xs font-normal text-[#002855] uppercase break-words">
+              {asset.brand || 'GENÉRICA'} {asset.model || ''}
+            </span>
+          </DetailModalRow>
+          <DetailModalRow label="Categoría">
+            <span className="text-[11px] sm:text-xs font-normal text-[#002855] uppercase break-words">
+              {asset.categories?.name || '—'} {asset.subcategories?.name ? `(${asset.subcategories.name})` : ''}
+            </span>
+          </DetailModalRow>
+          <DetailModalRow label="Nº de Serie">
+            <div className="flex items-center gap-1.5 justify-end">
+              <span className="tabular-nums text-[11px] sm:text-xs font-normal text-slate-700">
+                {asset.serial_number || 'S/N'}
+              </span>
+              {asset.serial_number && (
+                <button type="button" onClick={() => copyToClipboard(asset.serial_number)} className="p-1 hover:text-blue-600 transition-colors" title="Copiar">
+                  <Copy size={12} />
+                </button>
+              )}
+            </div>
+          </DetailModalRow>
+          <DetailModalRow label="Sede / Área">
+            <span className="text-[11px] sm:text-xs font-normal text-slate-600 uppercase break-words">
+              {asset.locations?.name || 'No asignada'}{assetArea ? ` • ${assetArea}` : ''}
+            </span>
+          </DetailModalRow>
+          <DetailModalRow label="Costo">
+            <span className="text-[11px] sm:text-xs font-semibold text-emerald-700 tabular-nums">
+              S/. {asset.valor_estimado ? Number(asset.valor_estimado).toFixed(2) : '0.00'}
+            </span>
+          </DetailModalRow>
+          {(asset.ip_address || asset.anydesk_id) && (
+            <DetailModalRow label="Acceso remoto">
+              <span className="text-[11px] sm:text-xs font-normal text-blue-600 tabular-nums break-all">
+                {asset.ip_address || asset.anydesk_id}
+              </span>
+            </DetailModalRow>
+          )}
+        </DetailModalCard>
 
-              <DetailModalCard className="space-y-2.5 sm:space-y-3">
-                <DetailModalRow label="Nº de Serie">
-                  <div className="flex items-center gap-1.5 justify-end">
-                    <span className="tabular-nums text-[10px] sm:text-xs font-normal text-slate-700">
-                      {asset.serial_number || 'S/N'}
+        {/* Detalles secundarios plegables */}
+        {hasExtraDetails && (
+          <div className="mt-3">
+            <button
+              type="button"
+              onClick={() => setShowExtraDetails(v => !v)}
+              className="w-full flex items-center justify-between gap-2 px-3 py-2.5 bg-slate-50 border border-slate-200 text-[10px] font-bold uppercase tracking-widest text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors"
+              aria-expanded={showExtraDetails}
+            >
+              <span>{showExtraDetails ? 'Ocultar detalles' : 'Más detalles del activo'}</span>
+              <ChevronDown size={14} className={`transition-transform duration-200 ${showExtraDetails ? 'rotate-180' : ''}`} />
+            </button>
+
+            {showExtraDetails && (
+              <DetailModalCard className="mt-2 space-y-2.5 sm:space-y-3 border-t-0">
+                {asset.color && (
+                  <DetailModalRow label="Color / Cantidad">
+                    <span className="text-[11px] sm:text-xs font-normal text-slate-600 uppercase">
+                      {asset.color} (Cant: {asset.cantidad || 1})
                     </span>
-                    {asset.serial_number && (
-                      <button type="button" onClick={() => copyToClipboard(asset.serial_number)} className="p-1 hover:text-blue-600 transition-colors" title="Copiar">
-                        <Copy size={12} />
-                      </button>
-                    )}
+                  </DetailModalRow>
+                )}
+                {asset.fecha_adquisicion && (
+                  <DetailModalRow label="Fecha Adquisición">
+                    <span className="text-[11px] sm:text-xs font-normal text-slate-600">
+                      {new Date(String(asset.fecha_adquisicion).includes('T') ? String(asset.fecha_adquisicion) : `${asset.fecha_adquisicion}T12:00:00`).toLocaleDateString('es-PE')}
+                    </span>
+                  </DetailModalRow>
+                )}
+                {(asset.processor || asset.ram || asset.capacity || asset.almacenamiento || asset.operating_system) && (
+                  <div className="pt-2 border-t border-slate-100">
+                    <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest mb-2">Hardware & Cómputo</p>
+                    <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+                      {asset.processor && <div><span className="text-slate-400 block text-[8px] uppercase">Procesador</span><span className="text-[11px] text-slate-700 font-medium">{asset.processor}</span></div>}
+                      {asset.ram && <div><span className="text-slate-400 block text-[8px] uppercase">RAM</span><span className="text-[11px] text-slate-700 font-medium">{asset.ram}</span></div>}
+                      {(asset.capacity || asset.almacenamiento) && <div><span className="text-slate-400 block text-[8px] uppercase">Almacenamiento</span><span className="text-[11px] text-slate-700 font-medium">{asset.capacity || asset.almacenamiento}</span></div>}
+                      {asset.operating_system && <div><span className="text-slate-400 block text-[8px] uppercase">Sistema Operativo</span><span className="text-[11px] text-slate-700 font-medium">{asset.operating_system}</span></div>}
+                    </div>
                   </div>
-                </DetailModalRow>
-                <DetailModalRow label="Color / Cantidad">
-                  <span className="text-[10px] sm:text-[12px] font-normal text-slate-600 uppercase">
-                    {asset.color || '—'} (Cant: {asset.cantidad || 1})
-                  </span>
-                </DetailModalRow>
-                <DetailModalRow label="Fecha Adquisición">
-                  <span className="text-[10px] sm:text-[12px] font-normal text-slate-600">
-                    {asset.fecha_adquisicion ? new Date(String(asset.fecha_adquisicion).includes('T') ? String(asset.fecha_adquisicion) : `${asset.fecha_adquisicion}T12:00:00`).toLocaleDateString('es-PE') : '—'}
-                  </span>
-                </DetailModalRow>
-                <DetailModalRow label="Costo">
-                  <span className="text-[10px] sm:text-[12px] font-semibold text-emerald-700">
-                    S/. {asset.valor_estimado ? Number(asset.valor_estimado).toFixed(2) : '0.00'}
-                  </span>
-                </DetailModalRow>
+                )}
+                {(asset.tipo_impresion || asset.tecnologia_impresion || asset.resolucion) && (
+                  <div className="pt-2 border-t border-slate-100">
+                    <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest mb-2">Impresión</p>
+                    <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+                      {asset.tipo_impresion && <div><span className="text-slate-400 block text-[8px] uppercase">Tipo</span><span className="text-[11px] text-slate-700 font-medium uppercase">{asset.tipo_impresion}</span></div>}
+                      {asset.tecnologia_impresion && <div><span className="text-slate-400 block text-[8px] uppercase">Tecnología</span><span className="text-[11px] text-slate-700 font-medium uppercase">{asset.tecnologia_impresion}</span></div>}
+                      {asset.resolucion && <div><span className="text-slate-400 block text-[8px] uppercase">Resolución</span><span className="text-[11px] text-slate-700 font-medium uppercase">{asset.resolucion}</span></div>}
+                    </div>
+                  </div>
+                )}
+                {asset.imei && (
+                  <DetailModalRow label="IMEI">
+                    <span className="text-[11px] sm:text-xs font-normal text-slate-600 tabular-nums break-all">
+                      {asset.imei}
+                    </span>
+                  </DetailModalRow>
+                )}
+                {asset.operator && (
+                  <DetailModalRow label="Operador">
+                    <span className="text-[11px] sm:text-xs font-normal text-slate-600 uppercase">
+                      {asset.operator}
+                    </span>
+                  </DetailModalRow>
+                )}
               </DetailModalCard>
+            )}
+          </div>
+        )}
+
+        {asset.status === 'maintenance' && (
+          <div className="mt-3 p-3 bg-amber-50 border border-amber-200 flex items-start gap-2.5">
+            <AlertTriangle size={16} className="text-amber-600 shrink-0 mt-0.5" />
+            <div>
+              <span className="text-[10px] font-bold text-amber-800 uppercase tracking-wide block">Equipo en Mantenimiento</span>
+              <p className="text-[11px] text-amber-700 mt-0.5">En proceso de revisión técnica o reparación.</p>
             </div>
-          </DetailModalSection>
+          </div>
+        )}
 
-          {/* Sección 2: Ubicación y Datos Técnicos */}
-          <DetailModalSection title="Ubicación y Datos Técnicos">
-            <DetailModalCard className="space-y-2.5 sm:space-y-3">
-              <DetailModalRow label="Sede Principal">
-                <span className="text-[10px] sm:text-[12px] font-normal text-[#002855] uppercase break-words">
-                  {asset.locations?.name || 'No asignada'}
-                </span>
-              </DetailModalRow>
-              <DetailModalRow label="Departamento / Área">
-                <span className="text-[10px] sm:text-[12px] font-normal text-slate-600 uppercase break-words">
-                  {asset.areas?.name || asset.area || 'Área General'}
-                </span>
-              </DetailModalRow>
+        {hasMaintenance && (
+          <button
+            type="button"
+            onClick={handleMaintenanceClick}
+            className="mt-3 w-full p-3 bg-slate-900 text-white flex items-center justify-between gap-2 hover:bg-slate-800 transition-colors"
+          >
+            <span className="flex items-center gap-2 text-[10px] font-normal uppercase tracking-wider text-slate-300">
+              <Wrench size={13} className="text-blue-400" />
+              {maintenanceCount} registro{maintenanceCount > 1 ? 's' : ''} de mantenimiento
+            </span>
+            <ArrowRight size={14} className="text-blue-400" />
+          </button>
+        )}
 
-              {/* Red y Acceso Remoto */}
-              {(asset.ip_address || asset.anydesk_id) && (
-                <div className="space-y-2.5 sm:space-y-3 mt-3 sm:mt-4 pt-3 border-t border-slate-200/80">
-                  {asset.ip_address && (
-                    <div className="bg-white border border-slate-200 p-2.5 sm:p-3 rounded-sm">
-                      <span className="text-[8px] sm:text-[9px] font-normal text-slate-400 block mb-1.5">Dirección IPv4</span>
-                      <div className="flex items-center justify-between gap-2 min-w-0">
-                        <span className="tabular-nums text-[11px] sm:text-xs font-normal text-blue-600 break-all">{asset.ip_address}</span>
-                        <button type="button" onClick={() => copyToClipboard(asset.ip_address)} className="p-1 hover:text-blue-600 transition-colors" title="Copiar">
-                          <Copy size={12} />
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {asset.anydesk_id && (
-                    <div className="bg-white border border-slate-200 p-2.5 sm:p-3 rounded-sm">
-                      <span className="text-[8px] sm:text-[9px] font-normal text-slate-400 block mb-1.5">AnyDesk ID</span>
-                      <div className="flex items-center justify-between gap-2 min-w-0">
-                        <span className="tabular-nums text-[11px] sm:text-xs font-normal text-blue-600 break-all">{asset.anydesk_id}</span>
-                        <button type="button" onClick={() => copyToClipboard(asset.anydesk_id)} className="p-1 hover:text-blue-600 transition-colors" title="Copiar">
-                          <Copy size={12} />
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Especificaciones de Cómputo */}
-              {hasTechSpecs && (
-                <div className="bg-white border border-slate-200 p-2.5 sm:p-3 rounded-sm space-y-2 mt-2">
-                  <span className="text-[8px] sm:text-[9px] font-normal text-slate-400 uppercase tracking-wide block">Hardware & Cómputo</span>
-                  <div className="grid grid-cols-2 gap-2 text-[10px] sm:text-[11px]">
-                    {asset.processor && (
-                      <div>
-                        <span className="text-slate-400 block text-[8px] uppercase">Procesador</span>
-                        <span className="text-slate-700 font-medium">{asset.processor}</span>
-                      </div>
-                    )}
-                    {asset.ram && (
-                      <div>
-                        <span className="text-slate-400 block text-[8px] uppercase">RAM</span>
-                        <span className="text-slate-700 font-medium">{asset.ram}</span>
-                      </div>
-                    )}
-                    {(asset.capacity || asset.almacenamiento) && (
-                      <div>
-                        <span className="text-slate-400 block text-[8px] uppercase">Almacenamiento</span>
-                        <span className="text-slate-700 font-medium">{asset.capacity || asset.almacenamiento}</span>
-                      </div>
-                    )}
-                    {asset.operating_system && (
-                      <div>
-                        <span className="text-slate-400 block text-[8px] uppercase">Sistema Operativo</span>
-                        <span className="text-slate-700 font-medium">{asset.operating_system}</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Especificaciones de Impresora */}
-              {hasPrinterSpecs && (
-                <div className="bg-white border border-slate-200 p-2.5 sm:p-3 rounded-sm space-y-2 mt-2">
-                  <span className="text-[8px] sm:text-[9px] font-normal text-slate-400 uppercase tracking-wide block">Datos de Impresión</span>
-                  <div className="grid grid-cols-2 gap-2 text-[10px] sm:text-[11px]">
-                    {asset.tipo_impresion && (
-                      <div>
-                        <span className="text-slate-400 block text-[8px] uppercase">Tipo</span>
-                        <span className="text-slate-700 font-medium uppercase">{asset.tipo_impresion}</span>
-                      </div>
-                    )}
-                    {asset.tecnologia_impresion && (
-                      <div>
-                        <span className="text-slate-400 block text-[8px] uppercase">Tecnología</span>
-                        <span className="text-slate-700 font-medium uppercase">{asset.tecnologia_impresion}</span>
-                      </div>
-                    )}
-                    {asset.velocidad_impresion && (
-                      <div>
-                        <span className="text-slate-400 block text-[8px] uppercase">Velocidad</span>
-                        <span className="text-slate-700 font-medium uppercase">{asset.velocidad_impresion}</span>
-                      </div>
-                    )}
-                    {asset.resolucion && (
-                      <div>
-                        <span className="text-slate-400 block text-[8px] uppercase">Resolución</span>
-                        <span className="text-slate-700 font-medium uppercase">{asset.resolucion}</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Especificaciones de Equipo Móvil */}
-              {hasMobileSpecs && (
-                <div className="bg-white border border-slate-200 p-2.5 sm:p-3 rounded-sm space-y-2 mt-2">
-                  <span className="text-[8px] sm:text-[9px] font-normal text-slate-400 uppercase tracking-wide block">Equipo Móvil</span>
-                  <div className="grid grid-cols-2 gap-2 text-[10px] sm:text-[11px]">
-                    {asset.imei && (
-                      <div className="col-span-2">
-                        <span className="text-slate-400 block text-[8px] uppercase">IMEI</span>
-                        <span className="text-slate-700 tabular-nums text-[10px]">{asset.imei}</span>
-                      </div>
-                    )}
-                    {asset.operator && (
-                      <div>
-                        <span className="text-slate-400 block text-[8px] uppercase">Operador</span>
-                        <span className="text-slate-700 font-medium uppercase">{asset.operator}</span>
-                      </div>
-                    )}
-                    {asset.data_plan && (
-                      <div>
-                        <span className="text-slate-400 block text-[8px] uppercase">Plan</span>
-                        <span className="text-slate-700 font-medium uppercase">{asset.data_plan}</span>
-                      </div>
-                    )}
-                    {asset.bateria_estado && (
-                      <div>
-                        <span className="text-slate-400 block text-[8px] uppercase">Batería</span>
-                        <span className="text-slate-700 font-medium uppercase">{asset.bateria_estado}</span>
-                      </div>
-                    )}
-                    {asset.accesorios && (
-                      <div>
-                        <span className="text-slate-400 block text-[8px] uppercase">Accesorios</span>
-                        <span className="text-slate-700 font-medium uppercase">{asset.accesorios}</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-            </DetailModalCard>
-          </DetailModalSection>
-
-          {/* Sección 3: Mantenimiento y Observaciones */}
-          <DetailModalSection title="Mantenimiento y Observaciones">
-            <div className="space-y-2.5 sm:space-y-4">
-              {asset.status === 'maintenance' && (
-                <div className="p-3 sm:p-4 bg-amber-50 border border-amber-200 flex items-start gap-2.5">
-                  <AlertTriangle size={16} className="text-amber-600 shrink-0 mt-0.5" />
-                  <div>
-                    <span className="text-[10px] font-bold text-amber-800 uppercase tracking-wide block">Equipo en Mantenimiento</span>
-                    <p className="text-[10px] sm:text-[11px] text-amber-700 mt-0.5">En proceso de revisión técnica o reparación.</p>
-                  </div>
-                </div>
-              )}
-
-              {hasMaintenance ? (
-                <div className="p-3 sm:p-4 bg-slate-900 text-white relative overflow-hidden">
-                  <div className="absolute top-0 right-0 w-24 sm:w-32 h-24 sm:h-32 bg-blue-600/10 rounded-full blur-3xl" />
-                  <div className="relative z-10 space-y-3">
-                    <div className="flex justify-between items-center">
-                      <span className="text-[8px] sm:text-[9px] font-normal tracking-wide text-blue-400 uppercase">Mantenimiento GS</span>
-                      <span className="text-[10px] font-bold text-slate-300">
-                        {maintenanceCount} REGISTRO{maintenanceCount > 1 ? 'S' : ''}
-                      </span>
-                    </div>
-                    <p className="text-[10px] sm:text-[11px] text-slate-300 font-normal leading-relaxed">
-                      Historial de intervenciones y revisiones técnicas registradas para este activo.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={handleMaintenanceClick}
-                      className="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white text-[9px] sm:text-[10px] font-normal uppercase tracking-wider transition-all flex items-center justify-center gap-1.5"
-                    >
-                      <Wrench size={12} /> Ver Historial ({maintenanceCount})
-                      <ArrowRight size={12} />
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="p-3 sm:p-4 bg-slate-50 border border-slate-200 text-center">
-                  <span className="text-[9px] sm:text-[10px] font-normal text-slate-400 tracking-widest block">
-                    Sin intervenciones de mantenimiento
-                  </span>
-                </div>
-              )}
-
-              {asset.notes ? (
-                <div className="p-3 sm:p-4 bg-amber-50 border border-amber-100">
-                  <span className="text-[8px] sm:text-[9px] font-normal text-amber-600 tracking-widest mb-1.5 flex items-center gap-1">
-                    <Star size={10} /> Observaciones
-                  </span>
-                  <p className="text-[10px] sm:text-[11px] font-medium text-amber-900 leading-relaxed">
-                    {asset.notes}
-                  </p>
-                </div>
-              ) : (
-                <div className="p-6 sm:p-8 border-2 border-dashed border-slate-200 text-center">
-                  <span className="text-[9px] sm:text-[10px] font-normal text-slate-300 tracking-widest">
-                    Sin observaciones adicionales
-                  </span>
-                </div>
-              )}
-            </div>
-          </DetailModalSection>
-
-        </DetailModalGrid>
+        {asset.notes && (
+          <div className="mt-3 p-3 bg-amber-50 border border-amber-100">
+            <span className="text-[9px] font-normal text-amber-600 tracking-widest mb-1 flex items-center gap-1">
+              <Star size={10} /> Observaciones
+            </span>
+            <p className="text-[11px] font-medium text-amber-900 leading-relaxed line-clamp-3">
+              {asset.notes}
+            </p>
+          </div>
+        )}
       </DetailModalBody>
 
-      <StandardModalFooter
-        onClose={onClose}
-        onEdit={onEdit}
-        editLabel="Editar Activo"
-      />
+      <DetailModalFooter>
+        <button
+          type="button"
+          onClick={onClose}
+          className="w-full sm:w-auto order-1 sm:order-2 px-6 py-3 sm:py-2.5 min-h-[44px] bg-[#002855] sm:bg-slate-200 text-white sm:text-slate-700 text-[10px] font-normal uppercase tracking-widest hover:bg-blue-800 sm:hover:bg-slate-300 transition-all"
+        >
+          Cerrar
+        </button>
+        {onEdit && (
+          <button
+            type="button"
+            onClick={onEdit}
+            className="w-full sm:w-auto order-3 sm:order-3 px-6 py-3 sm:py-2.5 min-h-[44px] bg-emerald-600 text-white text-[10px] font-normal uppercase tracking-widest hover:bg-emerald-700 transition-all flex items-center justify-center gap-2"
+          >
+            Editar Activo
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={handleViewFullFile}
+          className="w-full sm:w-auto order-2 sm:order-1 px-6 py-3 sm:py-2.5 min-h-[44px] bg-blue-600 text-white text-[10px] font-normal uppercase tracking-widest hover:bg-blue-700 transition-all flex items-center justify-center gap-2 mr-auto sm:mr-0"
+        >
+          Ver ficha completa
+          <ArrowRight size={13} />
+        </button>
+        <div className="hidden sm:block order-1 mr-auto" />
+      </DetailModalFooter>
     </DetailModal>
   );
 }

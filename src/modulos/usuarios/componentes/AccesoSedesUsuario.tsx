@@ -96,7 +96,7 @@ export default function UserLocationAccess({ userId, userName, isOpen, onClose }
 
   return (
     <ModalOverlay className="bg-slate-900/40 backdrop-blur-sm" onClose={onClose} closeOnBackdrop>
-      <div className="bg-white w-full sm:max-w-2xl rounded-none shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-300 border border-slate-200 max-h-[90vh]"
+      <div className="bg-white w-full sm:max-w-2xl rounded-none shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-300 border border-slate-200 max-h-[80vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

@@ -14,6 +14,7 @@ import {
 import { supabase } from '../../../compartido/servicios/supabase';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../aplicacion/proveedores/ContextoAutenticacion';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
 import ModalOverlay from '../../../compartido/componentes/interfaz/CapaModal';
 import LoadingSpinner from '../../../compartido/componentes/interfaz/IndicadorCarga';
 import { format, formatDistanceToNow, differenceInDays } from 'date-fns';
@@ -91,6 +92,7 @@ export default function Dashboard() {
   });
 
   const { user } = useAuth();
+  const allowedLocations = useAllowedLocations();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -130,26 +132,33 @@ export default function Dashboard() {
       setLoading(true);
       setError(null);
 
+      // Filtro por sede: null = acceso total, [] = sin sedes, [...] = sedes permitidas
+      const NO_MATCH = '00000000-0000-0000-0000-000000000000';
+      const withLoc = (query: any, column: string) => {
+        if (allowedLocations === null) return query;
+        return query.in(column, allowedLocations.length > 0 ? allowedLocations : [NO_MATCH]);
+      };
+
       // Fetch all stats in parallel
       const promiseResults = await Promise.all([
-        supabase.from('assets').select('id', { count: 'exact', head: true }),
-        supabase.from('assets').select('id', { count: 'exact', head: true }).eq('status', 'active'),
-        supabase.from('cameras').select('status, display_count, locations(type)'),
-        supabase.from('tickets').select('id', { count: 'exact', head: true }),
-        supabase.from('tickets').select('status'),
-        supabase.from('vehiculos').select('estado, soat_vencimiento, citv_vencimiento, poliza_vencimiento, contrato_alquiler_vencimiento, placa, ubicacion_actual'),
-        supabase.from('locations').select('id, name').eq('is_active', true),
-        supabase.from('tickets')
+        withLoc(supabase.from('assets').select('id', { count: 'exact', head: true }), 'location_id'),
+        withLoc(supabase.from('assets').select('id', { count: 'exact', head: true }).eq('status', 'active'), 'location_id'),
+        withLoc(supabase.from('cameras').select('status, display_count, locations(type)'), 'location_id'),
+        withLoc(supabase.from('tickets').select('id', { count: 'exact', head: true }), 'location_id'),
+        withLoc(supabase.from('tickets').select('status'), 'location_id'),
+        withLoc(supabase.from('vehiculos').select('estado, soat_vencimiento, citv_vencimiento, poliza_vencimiento, contrato_alquiler_vencimiento, placa, ubicacion_actual'), 'ubicacion_actual'),
+        withLoc(supabase.from('locations').select('id, name').eq('is_active', true), 'id'),
+        withLoc(supabase.from('tickets')
           .select(`
             id,
             requester:requester_id(id, full_name, avatar_url),
             attendant:assigned_to(id, full_name, avatar_url)
           `)
           .order('created_at', { ascending: false })
-          .limit(10),
-        supabase.from('sutran_visits')
+          .limit(10), 'location_id'),
+        withLoc(supabase.from('sutran_visits')
           .select('visit_date, location_name, status')
-          .order('visit_date', { ascending: false }),
+          .order('visit_date', { ascending: false }), 'location_id'),
         user ? supabase.from('notifications')
           .select('*')
           .eq('target_role', user.role)
@@ -398,13 +407,19 @@ export default function Dashboard() {
           break;
       }
 
-      const { data, error } = await supabase
+      let vehiculosQuery = supabase
         .from('vehiculos')
         .select('placa, ubicacion_actual, ' + dateField)
         .not('placa', 'is', null)
         .not(dateField, 'is', null)
         .lt(dateField, today.toISOString())
         .order(dateField, { ascending: true });
+
+      if (allowedLocations !== null) {
+        vehiculosQuery = vehiculosQuery.in('ubicacion_actual', allowedLocations.length > 0 ? allowedLocations : ['00000000-0000-0000-0000-000000000000']);
+      }
+
+      const { data, error } = await vehiculosQuery;
 
       if (error) throw error;
 
@@ -808,7 +823,7 @@ export default function Dashboard() {
       {showDocumentPopup && (
         <ModalOverlay className="bg-slate-900/40 backdrop-blur-sm">
           <div
-            className="bg-white w-full h-full md:h-[90vh] max-w-full sm:max-w-md rounded-none shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-300 border border-slate-200"
+            className="bg-white w-full h-[calc(100dvh-7rem)] md:h-[78vh] max-w-full sm:max-w-md rounded-none shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-300 border border-slate-200"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Fixed header */}

@@ -17,6 +17,8 @@ import {
 import ModalConsultaRapidaActivo from './ModalConsultaRapidaActivo';
 import FilterBar from '../../../compartido/componentes/interfaz/BarraFiltros';
 import LoadingSpinner from '../../../compartido/componentes/interfaz/IndicadorCarga';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
+import { rubroOptionsFromLocations } from '../../../compartido/utilidades/utilidadesFiltros';
 
 // Estado de uso constants
 const ESTADO_USO_LABELS: Record<string, string> = {
@@ -70,6 +72,7 @@ interface RawData {
 
 export default function InventoryDashboard({ companyId, locationId }: InventoryDashboardProps) {
   const navigate = useNavigate();
+  const allowedLocations = useAllowedLocations();
   const [rawData, setRawData] = useState<RawData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -94,14 +97,18 @@ export default function InventoryDashboard({ companyId, locationId }: InventoryD
     setLoading(true);
     setError(null);
     try {
+      const restricted = allowedLocations !== null;
+      const locFilter = (q: any, column: string) =>
+        restricted ? (allowedLocations!.length === 0 ? q.eq(column, '00000000-0000-0000-0000-000000000000') : q.in(column, allowedLocations!)) : q;
+
       const [assetsRes, companiesRes, locationsRes, categoriesRes, maintenanceRes, mainCostRes] =
         await Promise.all([
-          supabase.from('assets').select('*, companies(*), locations(*)').eq('is_deleted', false).order('created_at', { ascending: false }),
+          locFilter(supabase.from('assets').select('*, companies(*), locations(*)').eq('is_deleted', false), 'location_id').order('created_at', { ascending: false }),
           supabase.from('companies').select('*').eq('is_active', true),
-          supabase.from('locations').select('*').eq('is_active', true),
+          locFilter(supabase.from('locations').select('*').eq('is_active', true), 'id'),
           supabase.from('categories').select('*').eq('is_active', true),
-          supabase.from('maintenance_records').select('*, assets(*)').order('created_at', { ascending: false }).limit(5),
-          supabase.from('maintenance_records').select('total_cost').eq('status', 'completed'),
+          locFilter(supabase.from('maintenance_records').select('*, assets(*)'), 'location_id').order('created_at', { ascending: false }).limit(5),
+          locFilter(supabase.from('maintenance_records').select('total_cost').eq('status', 'completed'), 'location_id'),
         ]);
 
       if (assetsRes.error) throw assetsRes.error;
@@ -112,10 +119,16 @@ export default function InventoryDashboard({ companyId, locationId }: InventoryD
 
       let pendingMaintenanceCount = 0;
       try {
-        const { count } = await supabase
+        let pendingQuery = supabase
           .from('maintenance_records')
           .select('id', { count: 'exact', head: true })
           .neq('status', 'completed');
+        if (allowedLocations !== null) {
+          pendingQuery = allowedLocations.length === 0
+            ? pendingQuery.eq('location_id', '00000000-0000-0000-0000-000000000000')
+            : pendingQuery.in('location_id', allowedLocations);
+        }
+        const { count } = await pendingQuery;
         pendingMaintenanceCount = count || 0;
       } catch {}
 
@@ -452,7 +465,7 @@ export default function InventoryDashboard({ companyId, locationId }: InventoryD
                 iconClassName: 'text-blue-500',
                 wrapperClassName: 'flex-1 min-w-[200px]',
                 multiple: false,
-                options: Object.entries(BUSINESS_TYPE_LABELS).map(([value, label]) => ({ value, label }))
+                options: rubroOptionsFromLocations(rawData?.locations)
               },
               {
                 key: 'category',

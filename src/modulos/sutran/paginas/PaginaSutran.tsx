@@ -3,11 +3,12 @@ import { Plus, Building2, Calendar, ClipboardCheck, FileText, User, AlertTriangl
 import { Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '../../../compartido/servicios/supabase';
 import type { SutranVisit } from '../../../compartido/servicios/supabase';
-import { BUSINESS_TYPE_LABELS } from '../../../compartido/tipos/inventario.tipos.ts';
 import { generateExcel, generatePDF } from '../../../compartido/utilidades/utilidadesExportacion';
 import { useSupabaseQuery } from '../../../compartido/ganchos/useConsultaSupabase';
 import SutranVisitForm from '../formularios/FormularioVisitaSutran';
 import { useAuth } from '../../../aplicacion/proveedores/ContextoAutenticacion';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
+import { rubroOptionsFromLocations } from '../../../compartido/utilidades/utilidadesFiltros';
 import Pagination from '../../../compartido/componentes/interfaz/Paginacion';
 import LoadingSpinner from '../../../compartido/componentes/interfaz/IndicadorCarga';
 import { useNotify } from '../../../compartido/ganchos/useNotificar';
@@ -26,6 +27,7 @@ import SutranNavigation from '../componentes/NavegacionSutran';
 
 export default function Sutran() {
   const { canEdit, hasPermission } = useAuth();
+  const allowedLocations = useAllowedLocations();
   const [searchParams] = useSearchParams();
   const { success: notifySuccess, error: notifyError, confirm } = useNotify();
 
@@ -85,12 +87,16 @@ export default function Sutran() {
   };
   // Tipo correcto: wrapper con data[] y count para paginación del servidor
   const { data: visitsData, loading, refetch: refetchVisits } = useSupabaseQuery<{ data: SutranVisit[]; count: number }>(
-    `sutran_visits:p${currentPage}-l${itemsPerPage}-s${statusFilter.join(',')}-t${visitTypeFilter.join(',')}-q${searchTerm}-loc${selectedLocations.join(',')}-k${sortConfig?.key}-d${sortConfig?.direction}`,
+    `sutran_visits:p${currentPage}-l${itemsPerPage}-s${statusFilter.join(',')}-t${visitTypeFilter.join(',')}-q${searchTerm}-loc${selectedLocations.join(',')}-k${sortConfig?.key}-d${sortConfig?.direction}-a${(allowedLocations ?? []).join(',')}`,
     async () => {
+      if (allowedLocations !== null && allowedLocations.length === 0) {
+        return { data: { data: [], count: 0 }, error: null };
+      }
       let query = supabase
         .from('sutran_visits')
         .select('id, visit_date, location_id, visit_type, status, inspector_name, findings, observations, locations(id, name, type, region)', { count: 'exact' });
 
+      if (allowedLocations !== null) query = query.in('location_id', allowedLocations);
       if (statusFilter.length > 0) query = query.in('status', statusFilter);
       if (visitTypeFilter.length > 0) query = query.in('visit_type', visitTypeFilter);
       if (selectedLocations.length > 0) query = query.in('location_id', selectedLocations);
@@ -114,8 +120,13 @@ export default function Sutran() {
   );
 
   const { data: locationsData } = useSupabaseQuery<any[]>(
-    'locations:all',
-    async () => await supabase.from('locations').select('*, companies(id, name)').eq('is_active', true).order('name')
+    `locations:all-${(allowedLocations ?? []).join(',')}`,
+    async () => {
+      if (allowedLocations !== null && allowedLocations.length === 0) return [];
+      let query = supabase.from('locations').select('*, companies(id, name)').eq('is_active', true).order('name');
+      if (allowedLocations !== null && allowedLocations.length > 0) query = query.in('id', allowedLocations);
+      return await query;
+    }
   );
 
   const paginatedVisits = visitsData?.data ?? [];
@@ -207,25 +218,6 @@ export default function Sutran() {
       direction = 'desc';
     }
     setSortConfig({ key, direction });
-  };
-
-  const renderSortableHeader = (label: string, sortKey: string) => {
-    const isSorted = sortConfig?.key === sortKey;
-    return (
-      <button
-        onClick={() => handleSort(sortKey)}
-        className="flex items-center gap-1.5 hover:text-[#002855] text-slate-400 transition-colors"
-      >
-        <span className="text-[12px] font-medium text-[#002855] tracking-[0.2em]">{label}</span>
-        {isSorted ? (
-          <span className="text-[#002855] text-[10px]">
-            {sortConfig.direction === 'asc' ? '?' : '?'}
-          </span>
-        ) : (
-          <span className="text-slate-300 text-[10px] opacity-50">??</span>
-        )}
-      </button>
-    );
   };
 
   const handleGenerateExcel = async () => {
@@ -325,7 +317,7 @@ export default function Sutran() {
                 icon: Filter,
                 iconClassName: 'text-blue-500',
                 wrapperClassName: 'md:min-w-[220px]',
-                options: Object.entries(BUSINESS_TYPE_LABELS).map(([value, label]) => ({ value, label }))
+                options: rubroOptionsFromLocations(locations)
               },
               {
                 key: 'location',
@@ -497,11 +489,11 @@ export default function Sutran() {
                           />
                         </TableHead>
                       )}
-                      <TableHead>{renderSortableHeader('FECHA', 'visit_date')}</TableHead>
-                      <TableHead>{renderSortableHeader('UBICACIÓN', 'location_name')}</TableHead>
-                      <TableHead>{renderSortableHeader('TIPO', 'visit_type')}</TableHead>
-                      <TableHead>{renderSortableHeader('PRINCIPALES HALLAZGOS', 'findings')}</TableHead>
-                      <TableHead className="text-center"><span className="text-[12px] font-medium text-[#002855] tracking-[0.2em]">Acciones</span></TableHead>
+                      <TableHead sortable isSorted={sortConfig?.key === 'visit_date'} sortDirection={sortConfig?.direction} onClick={() => handleSort('visit_date')}>FECHA</TableHead>
+                      <TableHead sortable isSorted={sortConfig?.key === 'location_name'} sortDirection={sortConfig?.direction} onClick={() => handleSort('location_name')}>UBICACIÓN</TableHead>
+                      <TableHead sortable isSorted={sortConfig?.key === 'visit_type'} sortDirection={sortConfig?.direction} onClick={() => handleSort('visit_type')}>TIPO</TableHead>
+                      <TableHead sortable isSorted={sortConfig?.key === 'findings'} sortDirection={sortConfig?.direction} onClick={() => handleSort('findings')}>PRINCIPALES HALLAZGOS</TableHead>
+                      <TableHead className="text-center">Acciones</TableHead>
                     </tr>
                   </TableHeader>
                   <TableBody>

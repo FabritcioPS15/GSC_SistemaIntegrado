@@ -26,6 +26,7 @@ import {
     TableCell,
 } from '../../../compartido/componentes/interfaz/Tabla';
 import { generateExcel, generatePDF } from '../../../compartido/utilidades/utilidadesExportacion';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
 
 
 interface Ticket {
@@ -69,6 +70,7 @@ const complexityReportLabel = (ticket: Ticket) =>
 
 export default function TicketHistory() {
     const navigate = useNavigate();
+    const allowedLocations = useAllowedLocations();
     // Estado local para filtros y carga de datos
     const [tickets, setTickets] = useState<Ticket[]>([]); // Lista de tickets archivados
     const [loading, setLoading] = useState(true); // Indicador de carga
@@ -89,7 +91,11 @@ export default function TicketHistory() {
     // Incluye relaciones: solicitante, técnico asignado y ubicación
     const fetchArchivedTickets = async () => {
         try {
-            const { data, error } = await supabase
+            if (allowedLocations !== null && allowedLocations.length === 0) {
+                setTickets([]);
+                return;
+            }
+            let query = supabase
                 .from('tickets')
                 .select(`
                     *,
@@ -97,8 +103,11 @@ export default function TicketHistory() {
                     attendant:assigned_to(full_name, avatar_url),
                     locations(name)
                 `)
-                .eq('status', 'archived')
-                .order('created_at', { ascending: false });
+                .eq('status', 'archived');
+
+            if (allowedLocations !== null) query = query.in('location_id', allowedLocations);
+
+            const { data, error } = await query.order('created_at', { ascending: false });
 
             if (error) {
                 console.error('❌ Error fetching archived tickets:', error);

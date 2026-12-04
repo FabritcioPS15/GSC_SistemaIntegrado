@@ -1,0 +1,99 @@
+/* Estilos para el sistema de notificaciones */
+
+.notification-container {
+  @apply fixed right-4 top-16 z-50 w-80 bg-zinc-900/95 backdrop-blur-sm border border-white/10 rounded-xl shadow-2xl overflow-hidden;
+}
+
+.notification-header {
+  @apply flex items-center justify-between p-4 border-b border-white/5;
+}
+
+.notification-title {
+  @apply font-semibold text-stone-100;
+}
+
+.notification-mark-all {
+  @apply text-sm text-orange-400 hover:text-orange-300 transition-colors;
+}
+
+.notification-list {
+  @apply max-h-96 overflow-y-auto;
+}
+
+.notification-item {
+  @apply p-4 border-b border-white/5 last:border-b-0 transition-colors duration-200 hover:bg-white/5;
+}
+
+.notification-unread {
+  @apply bg-white/5;
+}
+
+.notification-icon {
+  @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-orange-100 bg-orange-50 text-orange-600;
+}
+
+.notification-content {
+  @apply flex-1 min-w-0;
+}
+
+.notification-item-title {
+  @apply font-medium text-stone-100 truncate;
+}
+
+.notification-item-message {
+  @apply text-sm text-stone-300 mt-1;
+}
+
+.notification-item-time {
+  @apply flex items-center justify-between mt-2;
+}
+
+.notification-item-time-text {
+  @apply text-xs text-stone-500;
+}
+
+.notification-item-link {
+  @apply flex items-center gap-1 text-xs text-orange-400 hover:text-orange-300 transition-colors;
+}
+
+.notification-footer {
+  @apply p-3 border-t border-white/5 text-center;
+}
+
+.notification-close-button {
+  @apply text-sm text-stone-400 hover:text-stone-300 transition-colors;
+}
+
+/* Tipos de notificaciones */
+.notification-info {
+  @apply bg-blue-500/10 border-blue-500/20 text-blue-200;
+}
+
+.notification-success {
+  @apply bg-green-500/10 border-green-500/20 text-green-200;
+}
+
+.notification-warning {
+  @apply bg-yellow-500/10 border-yellow-500/20 text-yellow-200;
+}
+
+.notification-error {
+  @apply bg-red-500/10 border-red-500/20 text-red-200;
+}
+
+/* Animaciones */
+.notification-enter {
+  @apply opacity-0 transform translate-x-full;
+}
+
+.notification-enter-active {
+  @apply opacity-100 transform translate-x-0 transition-all duration-300;
+}
+
+.notification-exit {
+  @apply opacity-100 transform translate-x-0;
+}
+
+.notification-exit-active {
+  @apply opacity-0 transform translate-x-full transition-all duration-300;
+}

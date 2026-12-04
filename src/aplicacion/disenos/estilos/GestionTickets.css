@@ -1,0 +1,136 @@
+/* Estilos para el componente de Gestión de Tickets */
+
+.tickets-container {
+  @apply space-y-6;
+}
+
+.tickets-header {
+  @apply flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4;
+}
+
+.tickets-filters {
+  @apply bg-zinc-900/50 border border-white/5 rounded-xl p-4;
+}
+
+.tickets-filter-grid {
+  @apply grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4;
+}
+
+.tickets-list {
+  @apply bg-zinc-900/50 border border-white/5 rounded-xl overflow-hidden;
+}
+
+.tickets-item {
+  @apply p-4 hover:bg-white/5 transition-colors cursor-pointer;
+}
+
+.tickets-item-title {
+  @apply font-medium text-stone-100 truncate;
+}
+
+.tickets-item-description {
+  @apply text-sm text-stone-300 mb-2 line-clamp-2;
+}
+
+.tickets-item-info {
+  @apply flex items-center gap-4 text-xs text-stone-500;
+}
+
+.tickets-detail {
+  @apply bg-zinc-900/50 border border-white/5 rounded-xl overflow-hidden;
+}
+
+.tickets-detail-header {
+  @apply p-4 border-b border-white/5 bg-zinc-900/30;
+}
+
+.tickets-detail-content {
+  @apply p-4 space-y-4;
+}
+
+.tickets-detail-section {
+  @apply pt-2 border-t border-white/5;
+}
+
+.tickets-detail-info {
+  @apply space-y-2 text-sm;
+}
+
+.tickets-detail-info-item {
+  @apply flex items-center gap-2;
+}
+
+.tickets-detail-comments {
+  @apply pt-2 border-t border-white/5;
+}
+
+.tickets-comment {
+  @apply bg-zinc-800/30 rounded-lg p-3;
+}
+
+.tickets-comment-header {
+  @apply flex items-center gap-2 mb-1;
+}
+
+.tickets-create-form {
+  @apply fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50;
+}
+
+.tickets-form-container {
+  @apply bg-zinc-900 border border-white/10 rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto;
+}
+
+.tickets-form-header {
+  @apply p-6 border-b border-white/5 bg-zinc-900/30;
+}
+
+.tickets-form-content {
+  @apply p-6 space-y-4;
+}
+
+.tickets-form-actions {
+  @apply flex gap-3 pt-4;
+}
+
+/* Estados de tickets */
+.ticket-status-pending {
+  @apply bg-yellow-500/10 text-yellow-400 border-yellow-500/20;
+}
+
+.ticket-status-in-progress {
+  @apply bg-blue-500/10 text-blue-400 border-blue-500/20;
+}
+
+.ticket-status-resolved {
+  @apply bg-green-500/10 text-green-400 border-green-500/20;
+}
+
+.ticket-status-closed {
+  @apply bg-gray-500/10 text-gray-400 border-gray-500/20;
+}
+
+/* Prioridades de tickets */
+.ticket-priority-low {
+  @apply bg-green-500/10 text-green-400;
+}
+
+.ticket-priority-medium {
+  @apply bg-yellow-500/10 text-yellow-400;
+}
+
+.ticket-priority-high {
+  @apply bg-orange-500/10 text-orange-400;
+}
+
+.ticket-priority-urgent {
+  @apply bg-red-500/10 text-red-400;
+}
+
+/* Animaciones */
+.tickets-fade-in {
+  @apply animate-fade-in;
+}
+
+.tickets-slide-up {
+  @apply animate-slide-up;
+}

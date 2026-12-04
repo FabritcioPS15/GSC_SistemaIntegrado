@@ -1,13 +1,12 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useLocation } from 'react-router-dom';
-import { Plus, Wrench, MapPin, ShieldCheck, Search, TrendingUp, DollarSign, Clock, AlertCircle, Edit, Trash2, Calendar, Filter } from 'lucide-react';
-import { FaFilePdf } from 'react-icons/fa6';
-import { RiFileExcel2Fill } from 'react-icons/ri';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Plus, Wrench, MapPin, ShieldCheck, Search, Edit, Trash2, Filter, ExternalLink } from 'lucide-react';
 import { supabase, Location } from '../../../compartido/servicios/supabase';
 import MaintenanceForm from '../formularios/FormularioMantenimiento';
 import { useAuth } from '../../../aplicacion/proveedores/ContextoAutenticacion';
 import { useNotify } from '../../../compartido/ganchos/useNotificar';
 import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
+import { rubroOptionsFromLocations } from '../../../compartido/utilidades/utilidadesFiltros';
 import Pagination from '../../../compartido/componentes/interfaz/Paginacion';
 import LoadingSpinner from '../../../compartido/componentes/interfaz/IndicadorCarga';
 import ActionToolbar from '../../../compartido/componentes/interfaz/BarraHerramientasAcciones';
@@ -24,7 +23,7 @@ import DetailModal, {
 
 } from '../../../compartido/componentes/interfaz/ModalDetalle';
 import DateRangePicker from '../../../compartido/componentes/interfaz/SelectorRangoFechas';
-import { MaintenanceRecord, AssetWithMaintenanceHistory, PRIORITY_LABELS, BUSINESS_TYPE_LABELS } from '../../../compartido/tipos/inventario.tipos.ts';
+import { MaintenanceRecord, AssetWithMaintenanceHistory, PRIORITY_LABELS } from '../../../compartido/tipos/inventario.tipos.ts';
 
 type MaintenanceProps = {
   categoryFilter?: string;
@@ -47,6 +46,7 @@ export default function Maintenance({ categoryFilter }: MaintenanceProps) {
   const [viewingRecord, setViewingRecord] = useState<MaintenanceRecord | undefined>();
   const [viewingAssetHistory, setViewingAssetHistory] = useState<AssetWithMaintenanceHistory | undefined>();
   const locationState = useLocation();
+  const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState(locationState.state?.searchTerm || '');
   const [assetFilter, setAssetFilter] = useState(locationState.state?.assetFilter || '');
   const [statusFilter, setStatusFilter] = useState<string[]>([]);
@@ -526,75 +526,6 @@ export default function Maintenance({ categoryFilter }: MaintenanceProps) {
     <div className="flex flex-col h-full bg-[#f8f9fc]">
 
       <div className="p-6 space-y-6">
-        {/* Statistics Dashboard & Status Breakdown */}
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
-          <div className="bg-white rounded-none border border-slate-200 p-3 shadow-sm">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider truncate" title="Total Mantenimientos">Total Mants.</span>
-              <Wrench size={14} className="text-blue-600 shrink-0" />
-            </div>
-            <p className="text-base font-black text-slate-800">{maintenanceStats.totalRecords}</p>
-          </div>
-
-          <div className="bg-white rounded-none border border-slate-200 p-3 shadow-sm">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider truncate" title="Costo Total">Costo Total</span>
-              <DollarSign size={14} className="text-emerald-600 shrink-0" />
-            </div>
-            <p className="text-base font-black text-slate-800 truncate">S/ {maintenanceStats.totalCost.toFixed(2)}</p>
-          </div>
-          <div className="bg-white rounded-none border border-slate-200 p-3 shadow-sm">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider truncate" title="Horas Totales">Horas</span>
-              <Clock size={14} className="text-amber-600 shrink-0" />
-            </div>
-            <p className="text-base font-black text-slate-800">{maintenanceStats.totalHours.toFixed(1)}</p>
-          </div>
-
-          <div className="bg-white rounded-none border border-slate-200 p-3 shadow-sm">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider truncate" title="Pendientes">Pendientes</span>
-              <AlertCircle size={14} className="text-amber-500 shrink-0" />
-            </div>
-            <p className="text-base font-black text-amber-600">{maintenanceStats.pendingCount}</p>
-            <div className="mt-1 h-1 bg-slate-100 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-amber-500 rounded-full transition-all"
-                style={{ width: `${maintenanceStats.totalRecords > 0 ? (maintenanceStats.pendingCount / maintenanceStats.totalRecords) * 100 : 0}%` }}
-              />
-            </div>
-          </div>
-
-          <div className="bg-white rounded-none border border-slate-200 p-3 shadow-sm">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider truncate" title="En Progreso">En Progreso</span>
-              <Clock size={14} className="text-blue-500 shrink-0" />
-            </div>
-            <p className="text-base font-black text-blue-600">{maintenanceStats.inProgressCount}</p>
-            <div className="mt-1 h-1 bg-slate-100 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-blue-500 rounded-full transition-all"
-                style={{ width: `${maintenanceStats.totalRecords > 0 ? (maintenanceStats.inProgressCount / maintenanceStats.totalRecords) * 100 : 0}%` }}
-              />
-            </div>
-          </div>
-
-          <div className="bg-white rounded-none border border-slate-200 p-3 shadow-sm">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider truncate" title="Completados">Completados</span>
-              <ShieldCheck size={14} className="text-emerald-500 shrink-0" />
-            </div>
-            <p className="text-base font-black text-emerald-600">{maintenanceStats.completedCount}</p>
-            <div className="mt-1 h-1 bg-slate-100 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-emerald-500 rounded-full transition-all"
-                style={{ width: `${maintenanceStats.totalRecords > 0 ? (maintenanceStats.completedCount / maintenanceStats.totalRecords) * 100 : 0}%` }}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Action Bar */}
         <ActionToolbar
           totalItems={sortedRecords.length}
           searchComponent={
@@ -617,7 +548,7 @@ export default function Maintenance({ categoryFilter }: MaintenanceProps) {
                 icon: Filter,
                 iconClassName: 'text-blue-500',
                 wrapperClassName: 'md:min-w-[220px]',
-                options: Object.entries(BUSINESS_TYPE_LABELS).map(([value, label]) => ({ value, label }))
+                options: rubroOptionsFromLocations(locations)
               },
               {
                 key: 'location',
@@ -747,33 +678,33 @@ export default function Maintenance({ categoryFilter }: MaintenanceProps) {
                         />
                       )}
                       <div className="min-w-0 flex-1">
-                        <h3 className="text-[11px] sm:text-[13px] font-black text-[#002855] uppercase truncate leading-tight">
+                        <h3 className="text-[13px] font-semibold text-[#002855] truncate leading-tight tracking-tight">
                           {(assetHistory.asset as any).item || assetHistory.asset.descripcion || `${assetHistory.asset.brand} ${assetHistory.asset.model}` || 'Activo'}
                         </h3>
                       </div>
-                      <span className="shrink-0 hidden xs:inline-block sm:inline-block text-[9px] sm:text-[10px] font-medium text-slate-400">
+                      <span className="shrink-0 hidden xs:inline-block sm:inline-block text-[11px] font-medium text-slate-400">
                         {typeLabels[assetHistory.latestMaintenanceType]}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2 mt-1 text-[9px] sm:text-[10px] text-slate-500 flex-wrap">
-                      <span className="tabular-nums font-semibold text-blue-500">{assetHistory.totalRecords} mantenimiento(s)</span>
-                      <span className={`font-medium ${statusColors[assetHistory.latestStatus] || statusColors.pending}`}>
+                    <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-500 flex-wrap">
+                      <span className="tabular-nums font-semibold text-blue-600">{assetHistory.totalRecords} mantenimiento(s)</span>
+                      <span className={statusColors[assetHistory.latestStatus] || statusColors.pending}>
                         {statusLabels[assetHistory.latestStatus]}
                       </span>
                       <span className="flex items-center gap-0.5 ml-auto">
-                        <MapPin size={9} className="text-rose-400 shrink-0" />
-                        <span className="truncate max-w-[80px] sm:max-w-none">{assetHistory.asset.locations?.name || 'N/A'}</span>
+                        <MapPin size={10} className="text-rose-400 shrink-0" />
+                        <span className="truncate max-w-[80px] sm:max-w-none uppercase">{assetHistory.asset.locations?.name || 'N/A'}</span>
                       </span>
                     </div>
                   </div>
                   {(canEditRecord || canDeleteRecord) && (
                     <div className="px-2 sm:px-4 py-1 sm:py-3 bg-slate-50/50 border-t border-slate-100 flex gap-1.5 sm:gap-2" onClick={(e) => e.stopPropagation()}>
                       {canEditRecord && (
-                        <button onClick={() => handleEditRecord(assetHistory.maintenanceRecords[0])} className="text-[9px] sm:text-[10px] font-semibold text-blue-600 hover:underline">Editar</button>
+                        <button onClick={() => handleEditRecord(assetHistory.maintenanceRecords[0])} className="text-[10px] font-semibold text-blue-600 hover:underline">Editar</button>
                       )}
                       {canEditRecord && canDeleteRecord && <span className="text-slate-300">|</span>}
                       {canDeleteRecord && (
-                        <button onClick={() => handleDeleteRecord(assetHistory.maintenanceRecords[0])} className="text-[9px] sm:text-[10px] font-semibold text-rose-500 hover:underline">Eliminar</button>
+                        <button onClick={() => handleDeleteRecord(assetHistory.maintenanceRecords[0])} className="text-[10px] font-semibold text-rose-500 hover:underline">Eliminar</button>
                       )}
                     </div>
                   )}
@@ -812,24 +743,24 @@ export default function Maintenance({ categoryFilter }: MaintenanceProps) {
                         />
                       )}
                       <div className="min-w-0 flex-1">
-                        <p className="text-[12px] font-black text-slate-800 truncate leading-tight">
+                        <p className="text-[13px] font-semibold text-[#002855] truncate leading-tight">
                           {(assetHistory.asset as any).item || assetHistory.asset.descripcion || `${assetHistory.asset.brand} ${assetHistory.asset.model}` || 'Activo'}
                         </p>
-                        <p className="text-[10px] font-semibold text-blue-600 tabular-nums">{assetHistory.totalRecords} mantenimiento(s)</p>
+                        <p className="text-[11px] font-medium text-blue-600 tabular-nums">{assetHistory.totalRecords} mantenimiento(s)</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 mb-2 flex-wrap">
-                      <span className="text-[14px] font-semibold text-slate-800">
+                      <span className="text-[11px] font-medium text-slate-400">
                         {typeLabels[assetHistory.latestMaintenanceType]}
                       </span>
                       <span className="text-slate-300">•</span>
-                      <span className={`text-[14px] font-semibold ${statusColors[assetHistory.latestStatus] || statusColors.pending}`}>
+                      <span className={`text-[11px] font-semibold ${statusColors[assetHistory.latestStatus] || statusColors.pending}`}>
                         {statusLabels[assetHistory.latestStatus]}
                       </span>
                     </div>
                     <div className="flex items-center gap-1 text-[10px] text-slate-500 mb-2">
                       <MapPin size={10} className="text-rose-400 shrink-0" />
-                      <span className="truncate">{assetHistory.asset.locations?.name || 'Ubicación N/A'}</span>
+                      <span className="truncate uppercase">{assetHistory.asset.locations?.name || 'Ubicación N/A'}</span>
                       <span className="ml-auto">{assetHistory.maintenanceRecords[0]?.technician || 'S.A.'}</span>
                     </div>
                     {(canEditRecord || canDeleteRecord) && (
@@ -908,25 +839,24 @@ export default function Maintenance({ categoryFilter }: MaintenanceProps) {
                           </div>
                         </TableCell>
                         <TableCell>
-                          <TableCellSecondary>
+                          <TableCellPrimary>
                             {typeLabels[assetHistory.latestMaintenanceType]}
-                          </TableCellSecondary>
+                          </TableCellPrimary>
                         </TableCell>
                         <TableCell>
-                          <div className="flex items-center gap-1.5 text-slate-700">
-                            <MapPin size={13} className="text-rose-500 shrink-0" />
-                            <TableCellSecondary>{assetHistory.asset.locations?.name || 'Ubicación N/A'}</TableCellSecondary>
-                          </div>
+                          <TableCellPrimary className="uppercase">
+                            {assetHistory.asset.locations?.name || 'Ubicación N/A'}
+                          </TableCellPrimary>
                         </TableCell>
                         <TableCell>
-                          <TableCellSecondary>
+                          <TableCellPrimary>
                             <span className={statusColors[assetHistory.latestStatus] || statusColors.pending}>
                               {statusLabels[assetHistory.latestStatus]}
                             </span>
-                          </TableCellSecondary>
+                          </TableCellPrimary>
                         </TableCell>
                         <TableCell>
-                          <TableCellSecondary>{assetHistory.maintenanceRecords[0]?.technician || 'S.A.'}</TableCellSecondary>
+                          <TableCellPrimary>{assetHistory.maintenanceRecords[0]?.technician || 'S.A.'}</TableCellPrimary>
                         </TableCell>
                         <TableCell className="text-center">
                           <div className="flex items-center justify-center gap-2 opacity-0 group-hover/row:opacity-100 transition-opacity" onClick={(e) => e.stopPropagation()}>
@@ -994,6 +924,22 @@ export default function Maintenance({ categoryFilter }: MaintenanceProps) {
                   </span>
                 </div>
 
+                {/* Acceso directo a la ficha del activo en inventario */}
+                {viewingRecord?.asset_id && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const assetId = viewingRecord.asset_id;
+                      setViewingRecord(undefined);
+                      navigate(`/inventory/activo/${assetId}`);
+                    }}
+                    className="w-full flex items-center justify-center gap-2 px-3 py-2.5 bg-[#002855]/5 hover:bg-[#002855]/10 border border-[#002855]/20 text-[#002855] text-[11px] font-bold uppercase tracking-wider transition-colors"
+                  >
+                    <ExternalLink size={14} />
+                    Ver ficha del activo en inventario
+                  </button>
+                )}
+
                 {/* Description */}
                 <div className="bg-slate-50 border border-slate-200 p-3">
                   <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">Descripción / Motivo</p>
@@ -1055,21 +1001,21 @@ export default function Maintenance({ categoryFilter }: MaintenanceProps) {
                 {/* Costs row (sobrio) */}
                 <div className="grid grid-cols-4 gap-3">
                   <div className="bg-slate-50 border border-slate-200 p-3 text-center">
-                    <p className="text-[8px] font-bold text-slate-400 uppercase tracking-wider mb-1">Mano de Obra</p>
+                    <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">Mano de Obra</p>
                     <p className="text-[12px] font-bold text-slate-700 tabular-nums">S/ {viewingRecord?.labor_cost?.toFixed(2) || '0.00'}</p>
                   </div>
                   <div className="bg-slate-50 border border-slate-200 p-3 text-center">
-                    <p className="text-[8px] font-bold text-slate-400 uppercase tracking-wider mb-1">Otros Gastos</p>
+                    <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">Otros Gastos</p>
                     <p className="text-[12px] font-bold text-slate-700 tabular-nums">S/ {viewingRecord?.other_costs?.toFixed(2) || '0.00'}</p>
                   </div>
                   <div className="bg-slate-50 border border-slate-200 p-3 text-center">
-                    <p className="text-[8px] font-bold text-slate-400 uppercase tracking-wider mb-1">Repuestos</p>
+                    <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">Repuestos</p>
                     <p className="text-[12px] font-bold text-slate-700 tabular-nums">
                       S/ {(viewingRecord?.parts_used as any[] || []).reduce((s: number, p: any) => s + (p.total_cost || 0), 0).toFixed(2)}
                     </p>
                   </div>
                   <div className="bg-slate-100 border border-slate-300 p-3 text-center">
-                    <p className="text-[8px] font-bold text-slate-500 uppercase tracking-wider mb-1">Total</p>
+                    <p className="text-[9px] font-bold text-slate-500 uppercase tracking-wider mb-1">Total</p>
                     <p className="text-[13px] font-bold text-[#002855] tabular-nums">S/ {viewingRecord?.total_cost?.toFixed(2) || '0.00'}</p>
                   </div>
                 </div>
@@ -1083,8 +1029,8 @@ export default function Maintenance({ categoryFilter }: MaintenanceProps) {
                     <div className="divide-y divide-slate-100">
                       {(viewingRecord?.parts_used as any[]).map((part: any, idx: number) => (
                         <div key={idx} className="px-3 py-2 flex justify-between items-center">
-                          <span className="text-[10px] font-medium text-slate-700">{part.name}</span>
-                          <span className="text-[10px] tabular-nums text-slate-500">{part.quantity} {part.unit} × S/ {part.unit_price?.toFixed(2)} = <span className="font-bold text-slate-700">S/ {part.total_cost?.toFixed(2)}</span></span>
+                          <span className="text-[11px] font-medium text-slate-700">{part.name}</span>
+                          <span className="text-[11px] tabular-nums text-slate-500">{part.quantity} {part.unit} × S/ {part.unit_price?.toFixed(2)} = <span className="font-bold text-slate-700">S/ {part.total_cost?.toFixed(2)}</span></span>
                         </div>
                       ))}
                     </div>
@@ -1095,11 +1041,11 @@ export default function Maintenance({ categoryFilter }: MaintenanceProps) {
                 <div className="flex items-center gap-3 px-3 py-2 border bg-slate-50 border-slate-200">
                   <ShieldCheck size={16} className="text-slate-500 shrink-0" />
                   <div className="flex-1 min-w-0">
-                    <span className="text-[10px] font-bold text-slate-700">
+                    <span className="text-[11px] font-bold text-slate-700">
                       {viewingRecord?.warranty_claim ? 'GARANTÍA: RECLAMO ACTIVO' : 'Sin reclamo de garantía'}
                     </span>
                     {viewingRecord?.warranty_details && (
-                      <p className="text-[10px] text-slate-600 mt-0.5 truncate">{viewingRecord.warranty_details}</p>
+                      <p className="text-[11px] text-slate-600 mt-0.5 truncate">{viewingRecord.warranty_details}</p>
                     )}
                   </div>
                 </div>
@@ -1108,7 +1054,7 @@ export default function Maintenance({ categoryFilter }: MaintenanceProps) {
                 {viewingRecord?.notes && (
                   <div className="bg-slate-50 border border-slate-200 p-3">
                     <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">Notas</p>
-                    <p className="text-[10px] text-slate-700 leading-relaxed whitespace-pre-wrap">{viewingRecord.notes}</p>
+                    <p className="text-[11px] text-slate-700 leading-relaxed whitespace-pre-wrap">{viewingRecord.notes}</p>
                   </div>
                 )}
               </DetailModalBody>
@@ -1149,7 +1095,7 @@ export default function Maintenance({ categoryFilter }: MaintenanceProps) {
                   </div>
                   <div className="bg-slate-50 border border-slate-200 px-3 py-2.5">
                     <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Ubicación</p>
-                    <p className="text-[11px] font-normal text-slate-600 truncate flex items-center gap-1">
+                    <p className="text-[11px] font-normal text-slate-600 truncate flex items-center gap-1 uppercase">
                       <MapPin size={11} className="text-rose-500 shrink-0" />
                       {viewingAssetHistory?.asset.locations?.name || 'N/A'}
                     </p>
@@ -1162,10 +1108,26 @@ export default function Maintenance({ categoryFilter }: MaintenanceProps) {
                   </div>
                 </div>
 
+                {/* Acceso directo a la ficha del activo en inventario */}
+                {viewingAssetHistory?.asset?.id && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const assetId = viewingAssetHistory.asset.id;
+                      setViewingAssetHistory(undefined);
+                      navigate(`/inventory/activo/${assetId}`);
+                    }}
+                    className="w-full flex items-center justify-center gap-2 px-3 py-2.5 mb-4 bg-[#002855]/5 hover:bg-[#002855]/10 border border-[#002855]/20 text-[#002855] text-[11px] font-bold uppercase tracking-wider transition-colors"
+                  >
+                    <ExternalLink size={14} />
+                    Ver ficha del activo en inventario
+                  </button>
+                )}
+
                 {/* History section header */}
                 <div className="flex items-center gap-2 mb-3 border-b border-slate-100 pb-2">
                   <div className="w-1 h-4 bg-blue-600 shrink-0" />
-                  <h3 className="text-[11px] font-bold text-[#002855] uppercase tracking-widest">
+                  <h3 className="text-[11px] font-bold text-[#002855] uppercase tracking-[0.14em]">
                     Historial de Mantenimientos
                   </h3>
                   <span className="text-[11px] font-bold text-blue-600">
@@ -1196,7 +1158,7 @@ export default function Maintenance({ categoryFilter }: MaintenanceProps) {
                               <p className="text-[10px] tabular-nums font-bold text-slate-700 leading-tight">
                                 {new Date(String(getRecordDate(record)).includes('T') ? String(getRecordDate(record)) : `${getRecordDate(record)}T12:00:00`).toLocaleDateString('es-PE', { day: '2-digit', month: 'short' })}
                               </p>
-                              <p className="text-[9px] tabular-nums text-slate-400">
+                              <p className="text-[10px] tabular-nums text-slate-400">
                                 {new Date(String(getRecordDate(record)).includes('T') ? String(getRecordDate(record)) : `${getRecordDate(record)}T12:00:00`).getFullYear()}
                               </p>
                             </div>
@@ -1206,19 +1168,19 @@ export default function Maintenance({ categoryFilter }: MaintenanceProps) {
 
                             {/* Center: summary info */}
                             <div className="flex-1 min-w-0">
-                              <p className="text-[11px] font-semibold text-slate-800 truncate leading-tight">
+                              <p className="text-[11px] font-semibold text-[#002855] truncate leading-tight">
                                 {record.description}
                               </p>
                               <div className="flex items-center gap-2 mt-1 flex-wrap">
-                                <span className="text-[14px] font-semibold text-slate-800">
+                                <span className="text-[11px] font-medium text-slate-500">
                                   {typeLabels[record.maintenance_type]}
                                 </span>
                                 <span className="text-slate-300">•</span>
-                                <span className={`text-[14px] font-semibold ${statusColors[record.status] || statusColors.pending}`}>
+                                <span className={`text-[11px] font-semibold ${statusColors[record.status] || statusColors.pending}`}>
                                   {statusLabels[record.status]}
                                 </span>
                                 {record.technician && (
-                                  <span className="text-[9px] text-slate-400 truncate">
+                                  <span className="text-[10px] text-slate-400 truncate">
                                     • {record.technician}
                                   </span>
                                 )}

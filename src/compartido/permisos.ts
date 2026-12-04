@@ -278,7 +278,13 @@ export const PERMISSION_TREE: PermissionModule[] = [
     id: 'sutran',
     label: 'Sutran',
     category: 'Administrativo',
-    hasSubmenu: false,
+    hasSubmenu: true,
+    submenu: [
+      { id: 'sutran-visits', label: 'Visitas de Sutran' },
+      { id: 'sutran-letters', label: 'Cartas SUTRAN' },
+      { id: 'sutran-presentations', label: 'Presentados en inspecciones' },
+      { id: 'sutran-folders', label: 'Folders SUTRAN (accesos)' },
+    ],
     permissions: [
       { id: 'sutran-view', label: 'Ver Sutran', type: 'view' },
       { id: 'sutran-edit', label: 'Editar Sutran', type: 'edit' },

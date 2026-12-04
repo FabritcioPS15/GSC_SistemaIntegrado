@@ -381,18 +381,17 @@ export function useInventory({ categoryFilter, subcategoryFilter }: UseInventory
     }
   }, [searchTerm]);
 
-  // Realtime subscription for assets table
-  useEffect(() => {
-    const channel = supabase
-      .channel('inventory-assets-changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'assets' }, () => {
-        fetchInventory();
-      })
-      .subscribe();
+  // Refresco manual: recargar el inventario cuando la ventana recupera el foco.
+  // Antes había un canal realtime 'inventory-assets-changes' que disparaba un
+  // refetch completo en TODOS los usuarios conectados por cada cambio en
+  // `assets`, lo que multiplicaba el egress de Supabase.
+  const fetchInventoryRef = useRef(fetchInventory);
+  fetchInventoryRef.current = fetchInventory;
 
-    return () => {
-      supabase.removeChannel(channel);
-    };
+  useEffect(() => {
+    const onFocus = () => { void fetchInventoryRef.current(); };
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
   }, []);
 
   // Compute inventory with in-memory mapping of categories and subcategories

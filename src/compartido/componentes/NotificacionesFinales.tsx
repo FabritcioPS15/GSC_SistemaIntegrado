@@ -159,29 +159,6 @@ const playClosedNotificationSound = () => {
   ]);
 };
 
-/** Elige el sonido según el tipo de notificación. */
-const playNotificationSoundForType = (type: string) => {
-  switch (type) {
-    case 'ticket_created':
-    case 'sutran_visit_scheduled':
-      // Alerta fuerte solo para eventos nuevos
-      playNotificationSound();
-      break;
-    case 'ticket_closed':
-    case 'sutran_visit_completed':
-      // Finalizado / cerrado
-      playClosedNotificationSound();
-      break;
-    case 'ticket_attended':
-    case 'ticket_resolved':
-      // Cambio de estado
-      playStatusNotificationSound();
-      break;
-    default:
-      break;
-  }
-};
-
 type Notification = {
   id: string;
   type: 'ticket_created' | 'ticket_attended' | 'ticket_resolved' | 'ticket_closed' | 'sutran_visit_scheduled' | 'sutran_visit_completed';
@@ -279,69 +256,17 @@ export default function NotificationsFinal({ open, onOpenChange }: Notifications
       return;
     }
 
-    let isActive = true;
-    const channel = supabase
-      .channel('notifications')
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'notifications',
-          filter: `target_role=eq.${user.role}`
-        },
-        (payload) => {
-          if (!isActive) return;
-          const newNotification = payload.new as Notification;
-
-          setNotifications(prev => [newNotification, ...prev].slice(0, 50));
-          if (!newNotification.read) {
-            setUnreadCount(prev => prev + 1);
-          }
-
-          if (knownIdsRef.current) {
-            knownIdsRef.current.add(newNotification.id);
-          }
-
-          try {
-            playNotificationSoundForType(newNotification.type);
-          } catch (error) {
-            console.error('Error al reproducir el sonido:', error);
-          }
-
-          try {
-            if ('Notification' in window && Notification.permission === 'granted') {
-              new Notification(newNotification.title, {
-                body: newNotification.message,
-                icon: '/favicon.ico'
-              });
-            }
-          } catch (error) {
-            console.error('Error al mostrar la notificación del navegador:', error);
-          }
-        }
-      )
-      .subscribe((status) => {
-        if (!isActive) return;
-        if (status === 'SUBSCRIBED') {
-          if (refreshIntervalRef.current) {
-            clearInterval(refreshIntervalRef.current);
-            refreshIntervalRef.current = null;
-          }
-          fetchNotifications();
-        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-          if (refreshIntervalRef.current) {
-            clearInterval(refreshIntervalRef.current);
-          }
-          refreshIntervalRef.current = setInterval(fetchNotifications, 5000);
-        }
-      });
-
+    // Sin canal realtime: se consultan las notificaciones cada 60s y al
+    // recuperar el foco de la ventana. fetchNotifications ya detecta las
+    // nuevas (knownIdsRef) y reproduce el sonido/alerta correspondiente.
     fetchNotifications();
+    refreshIntervalRef.current = setInterval(fetchNotifications, 60000);
+
+    const onFocus = () => { void fetchNotifications(); };
+    window.addEventListener('focus', onFocus);
 
     return () => {
-      isActive = false;
-      supabase.removeChannel(channel);
+      window.removeEventListener('focus', onFocus);
       if (refreshIntervalRef.current) {
         clearInterval(refreshIntervalRef.current);
         refreshIntervalRef.current = null;

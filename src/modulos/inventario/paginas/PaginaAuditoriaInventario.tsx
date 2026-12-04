@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { supabase, InventoryAuditCampaign, InventoryAuditItem } from '../../../compartido/servicios/supabase';
 import { useNotify } from '../../../compartido/ganchos/useNotificar';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
 import LoadingSpinner from '../../../compartido/componentes/interfaz/IndicadorCarga';
 import {
   Table,
@@ -36,6 +37,7 @@ import autoTable from 'jspdf-autotable';
 
 export default function PaginaAuditoriaInventario() {
   const { success: notifySuccess, error: notifyError, confirm } = useNotify();
+  const allowedLocations = useAllowedLocations();
 
   const [campaigns, setCampaigns] = useState<InventoryAuditCampaign[]>([]);
   const [locations, setLocations] = useState<any[]>([]);
@@ -69,12 +71,26 @@ export default function PaginaAuditoriaInventario() {
   const fetchCampaigns = async () => {
     try {
       setLoading(true);
-      const [{ data: camps }, { data: locs }, { data: usrs }] = await Promise.all([
-        supabase
+      let campsQuery = supabase
           .from('inventory_audits')
           .select('*, locations(name), users:responsable_id(full_name, username)')
-          .order('created_at', { ascending: false }),
-        supabase.from('locations').select('id, name').order('name'),
+          .order('created_at', { ascending: false });
+      let locsQuery = supabase.from('locations').select('id, name').order('name');
+
+      if (allowedLocations !== null) {
+        if (allowedLocations.length === 0) {
+          setCampaigns([]);
+          setLocations([]);
+          setLoading(false);
+          return;
+        }
+        campsQuery = campsQuery.in('location_id', allowedLocations);
+        locsQuery = locsQuery.in('id', allowedLocations);
+      }
+
+      const [{ data: camps }, { data: locs }, { data: usrs }] = await Promise.all([
+        campsQuery,
+        locsQuery,
         supabase.from('users').select('id, full_name, username').order('full_name'),
       ]);
 
@@ -806,7 +822,7 @@ export default function PaginaAuditoriaInventario() {
       {/* Modal Nueva Campaña */}
       {showCreateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-xs">
-          <div className="bg-white w-full max-w-md rounded-2xl p-6 shadow-xl border border-slate-200 space-y-4">
+          <div className="bg-white w-full max-w-md rounded-2xl p-6 shadow-xl border border-slate-200 space-y-4 max-h-[80dvh] overflow-y-auto">
             <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
               <ClipboardCheck size={18} className="text-blue-600" />
               Nueva Campaña de Inventario Físico

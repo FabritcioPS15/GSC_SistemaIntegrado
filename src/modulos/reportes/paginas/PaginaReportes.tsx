@@ -49,18 +49,23 @@ export default function ReportsPage() {
     setLoading(true);
     try {
       const entries = Object.entries(SOURCE_CONFIG) as [ReportSource, typeof SOURCE_CONFIG[ReportSource]][];
-      const promises = entries.map(async ([key, config]) => {
-        const { data, error } = await supabase.from(config.table).select('*');
-        if (error) throw error;
-        const items = data || [];
-        const statusCounts: Record<string, number> = {};
-        items.forEach((item: any) => {
-          const status = item[config.statusField] || 'unknown';
-          statusCounts[status] = (statusCounts[status] || 0) + 1;
-        });
-        return [key, { label: config.label, count: items.length, details: statusCounts, rawData: items }] as const;
-      });
-      const results = await Promise.all(promises);
+      const results = await Promise.all(entries.map(async ([key, config]) => {
+        try {
+          const { data, error } = await supabase.from(config.table).select('*');
+          if (error) throw error;
+          const items = data || [];
+          const statusCounts: Record<string, number> = {};
+          items.forEach((item: any) => {
+            const status = item[config.statusField] || 'unknown';
+            statusCounts[status] = (statusCounts[status] || 0) + 1;
+          });
+          return [key, { label: config.label, count: items.length, details: statusCounts, rawData: items }] as const;
+        } catch (sourceErr) {
+          console.error(`Error fetching report source "${key}":`, sourceErr);
+          return [key, { label: config.label, count: 0, details: {}, rawData: [] }] as const;
+        }
+      }));
+
       setReports(Object.fromEntries(results) as any);
     } catch (err: any) {
       console.error('Error fetching reports:', err);

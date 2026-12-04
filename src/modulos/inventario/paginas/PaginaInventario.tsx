@@ -23,6 +23,7 @@ import FilterBar from '../../../compartido/componentes/interfaz/BarraFiltros';
 import { INVENTORY_FILTERS, STATUS_LABELS, BUSINESS_TYPE_LABELS_MAP } from '../constantes/filtrosAvanzados.ts';
 import { useInventory } from '../ganchos/useInventario';
 import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
+import { rubroOptionsFromLocations } from '../../../compartido/utilidades/utilidadesFiltros';
 import { PATH_CATEGORY_MAP, SUBCATEGORY_SLUG_MAP, STATUS_MAP, getEstadoOperativoConfig, getCondicionFisicaConfig } from '../constantes/inventario.constantes.ts';
 import InventoryDashboard from '../componentes/PanelInventario';
 import { InventoryFilter, BUSINESS_TYPE_LABELS } from '../../../compartido/tipos/inventario.tipos.ts';
@@ -407,7 +408,7 @@ export default function Inventory({ categoryFilter, subcategoryFilter }: Invento
                 icon: Filter,
                 iconClassName: 'text-blue-500',
                 wrapperClassName: 'md:min-w-[220px]',
-                options: Object.entries(BUSINESS_TYPE_LABELS).map(([value, label]) => ({ value, label }))
+                options: rubroOptionsFromLocations(locations)
               },
               {
                 key: 'location',

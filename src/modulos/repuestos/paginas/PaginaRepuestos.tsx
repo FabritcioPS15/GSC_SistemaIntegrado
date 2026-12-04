@@ -9,6 +9,7 @@ import { useHeaderVisible } from '../../../compartido/ganchos/useEncabezadoVisib
 import { supabase } from '../../../compartido/servicios/supabase';
 import SparePartForm from '../formularios/FormularioRepuesto';
 import { useAuth } from '../../../aplicacion/proveedores/ContextoAutenticacion';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
 import LoadingSpinner from '../../../compartido/componentes/interfaz/IndicadorCarga';
 import DetailModal, {
   DetailModalHeader,
@@ -41,6 +42,7 @@ type SparePart = {
 
 export default function SpareParts() {
   const { canEdit } = useAuth();
+  const allowedLocations = useAllowedLocations();
   const { confirm, success: notifySuccess, error: notifyError } = useNotify();
   const [spareParts, setSpareParts] = useState<SparePart[]>([]);
   const [loading, setLoading] = useState(true);
@@ -62,10 +64,22 @@ export default function SpareParts() {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
+      let query = supabase
         .from('spare_parts')
         .select('*')
         .order('name');
+
+      if (allowedLocations !== null) {
+        if (allowedLocations.length === 0) {
+          setSpareParts([]);
+          setLoading(false);
+          return;
+        }
+        // La columna `location` guarda el id de la sede
+        query = query.in('location', allowedLocations);
+      }
+
+      const { data, error } = await query;
 
       if (error) throw error;
       if (data) setSpareParts(data);
@@ -78,10 +92,18 @@ export default function SpareParts() {
 
   const fetchLocations = async () => {
     try {
-      const { data, error } = await supabase
+      if (allowedLocations !== null && allowedLocations.length === 0) {
+        setLocations([]);
+        return;
+      }
+      let query = supabase
         .from('locations')
         .select('*')
         .order('name');
+      if (allowedLocations !== null && allowedLocations.length > 0) {
+        query = query.in('id', allowedLocations);
+      }
+      const { data, error } = await query;
 
       if (error) throw error;
       if (data) setLocations(data);
@@ -496,10 +518,10 @@ export default function SpareParts() {
               <Table>
                 <TableHeader>
                   <tr>
-                    <TableHead><button onClick={() => handleSort('name')} className="flex items-center gap-1"><span className="text-[11px] font-black text-[#002855] uppercase tracking-[0.2em]">Producto</span></button></TableHead>
-                    <TableHead><button onClick={() => handleSort('category')} className="flex items-center gap-1"><span className="text-[11px] font-black text-[#002855] uppercase tracking-[0.2em]">Categoría</span></button></TableHead>
-                    <TableHead className="text-right"><button onClick={() => handleSort('quantity')} className="flex items-center gap-1 ml-auto"><span className="text-[11px] font-black text-[#002855] uppercase tracking-[0.2em]">Stock</span></button></TableHead>
-                    <TableHead className="text-right"><button onClick={() => handleSort('unit_price')} className="flex items-center gap-1 ml-auto"><span className="text-[11px] font-black text-[#002855] uppercase tracking-[0.2em]">Precio</span></button></TableHead>
+                    <TableHead sortable isSorted={sortConfig?.key === 'name'} sortDirection={sortConfig?.direction} onClick={() => handleSort('name')}>Producto</TableHead>
+                    <TableHead sortable isSorted={sortConfig?.key === 'category'} sortDirection={sortConfig?.direction} onClick={() => handleSort('category')}>Categoría</TableHead>
+                    <TableHead className="text-right" sortable isSorted={sortConfig?.key === 'quantity'} sortDirection={sortConfig?.direction} onClick={() => handleSort('quantity')}>Stock</TableHead>
+                    <TableHead className="text-right" sortable isSorted={sortConfig?.key === 'unit_price'} sortDirection={sortConfig?.direction} onClick={() => handleSort('unit_price')}>Precio</TableHead>
                     <TableHead className="text-center">Ubicación</TableHead>
                     <TableHead className="text-right">Acciones</TableHead>
                   </tr>

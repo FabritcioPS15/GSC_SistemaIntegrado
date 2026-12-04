@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { supabase, StockItem, StockMovement, Warehouse, Location } from '../../../compartido/servicios/supabase';
 import { useNotify } from '../../../compartido/ganchos/useNotificar';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
 import LoadingSpinner from '../../../compartido/componentes/interfaz/IndicadorCarga';
 import Skeleton, {
   TableSkeleton,
@@ -53,6 +54,7 @@ type TabView = 'stock' | 'movimientos' | 'almacenes';
 
 export default function PaginaStockAlmacenes() {
   const { success: notifySuccess, error: notifyError, confirm } = useNotify();
+  const allowedLocations = useAllowedLocations();
 
   const [activeTab, setActiveTab] = useState<TabView>('stock');
   const [loading, setLoading] = useState(true);
@@ -117,8 +119,23 @@ export default function PaginaStockAlmacenes() {
         supabase.from('locations').select('id, name').order('name'),
       ]);
 
-      if (whData) setWarehouses(whData as Warehouse[]);
-      if (locData) setLocations(locData as Location[]);
+      // Restricción por sede: solo almacenes/items/movimientos de las sedes permitidas
+      const restricted = allowedLocations !== null;
+      const allowedWarehouseIds = new Set(
+        restricted
+          ? (whData || [])
+              .filter((w: any) => w.location_id && allowedLocations!.includes(w.location_id))
+              .map((w: any) => w.id)
+          : []
+      );
+      const inAllowedScope = (locationId?: string | null) =>
+        !restricted || (locationId != null && allowedLocations!.includes(locationId));
+
+      const filteredWh = restricted ? (whData || []).filter((w: any) => inAllowedScope(w.location_id)) : whData;
+      const filteredLocs = restricted ? (locData || []).filter((l: any) => allowedLocations!.includes(l.id)) : locData;
+
+      if (filteredWh) setWarehouses(filteredWh as Warehouse[]);
+      if (filteredLocs) setLocations(filteredLocs as Location[]);
 
       // 2. Artículos de Stock
       const { data: itemsData, error: itemsErr } = await supabase
@@ -127,7 +144,10 @@ export default function PaginaStockAlmacenes() {
         .order('nombre');
 
       if (!itemsErr && itemsData) {
-        setStockItems(itemsData as StockItem[]);
+        const scopedItems = restricted
+          ? itemsData.filter((i: any) => i.warehouse_id ? allowedWarehouseIds.has(i.warehouse_id) : inAllowedScope(i.warehouses?.location_id))
+          : itemsData;
+        setStockItems(scopedItems as StockItem[]);
       } else {
         // Si la tabla stock_items no estuviera creada aún, intentar leer spare_parts como fallback seguro
         const { data: spData } = await supabase.from('spare_parts').select('*').order('name');
@@ -158,7 +178,18 @@ export default function PaginaStockAlmacenes() {
         .order('movement_date', { ascending: false })
         .limit(200);
 
-      if (movData) setMovements(movData as StockMovement[]);
+      if (movData) {
+        // Los movimientos heredan el alcance del artículo al que pertenecen
+        const sourceItems = itemsData || [];
+        const allowedItemIds = new Set(
+          (restricted ? sourceItems.filter((i: any) => i.warehouse_id ? allowedWarehouseIds.has(i.warehouse_id) : inAllowedScope(i.warehouses?.location_id)) : sourceItems)
+            .map((i: any) => i.id)
+        );
+        const scopedMovs = restricted
+          ? movData.filter((m: any) => allowedItemIds.has(m.item_id))
+          : movData;
+        setMovements(scopedMovs as StockMovement[]);
+      }
 
     } catch (err) {
       console.error('Error cargando stock:', err);
@@ -1087,7 +1118,7 @@ export default function PaginaStockAlmacenes() {
       {/* MODAL 1: NUEVO / EDITAR PRODUCTO */}
       {showItemModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
-          <div className="bg-white w-full max-w-xl rounded-2xl shadow-xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col">
+          <div className="bg-white w-full max-w-xl rounded-2xl shadow-xl border border-slate-200 overflow-hidden max-h-[80vh] flex flex-col">
             <div className="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
               <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                 <Package size={18} className="text-blue-600" />
@@ -1284,7 +1315,7 @@ export default function PaginaStockAlmacenes() {
       {/* MODAL 2: REGISTRAR MOVIMIENTO (KÁRDEX) */}
       {showMovementModal && movementTargetItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
-          <div className="bg-white w-full max-w-lg rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+          <div className="bg-white w-full max-w-lg rounded-2xl shadow-xl border border-slate-200 overflow-hidden max-h-[80dvh] overflow-y-auto">
             <div className="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
               <div>
                 <h3 className="text-base font-bold text-slate-900">
@@ -1445,7 +1476,7 @@ export default function PaginaStockAlmacenes() {
       {/* MODAL 3: NUEVO ALMACÉN FÍSICO */}
       {showWarehouseModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
-          <div className="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+          <div className="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 overflow-hidden max-h-[80dvh] overflow-y-auto">
             <div className="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
               <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                 <Building2 size={18} className="text-blue-600" />

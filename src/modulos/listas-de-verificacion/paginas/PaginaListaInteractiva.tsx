@@ -3,6 +3,7 @@ import { CheckCircle2, Clock, User, MapPin, FileText, Save, Eye, CheckSquare, Se
 import { supabase } from '../../../compartido/servicios/supabase';
 import { useAuth } from '../../../aplicacion/proveedores/ContextoAutenticacion';
 import { useNotify } from '../../../compartido/ganchos/useNotificar';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
 import { useNavigate } from 'react-router-dom';
 import TemplateManager from '../../../compartido/componentes/GestorPlantillas';
 import LoadingSpinner from '../../../compartido/componentes/interfaz/IndicadorCarga';
@@ -225,6 +226,7 @@ const checklistTemplates: Record<string, ChecklistTemplate> = {
 
 export default function ChecklistInteractive() {
   const { user, hasPermission } = useAuth();
+  const allowedLocations = useAllowedLocations();
   const { info: notifyInfo, success: notifySuccess } = useNotify();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'new' | 'history'>('new');
@@ -277,8 +279,13 @@ export default function ChecklistInteractive() {
         .select('*, locations(name), users(full_name)')
         .order('created_at', { ascending: false });
 
-      if (user?.role === 'administradores' && user?.location_id) {
-        query = query.eq('location_id', user.location_id);
+      if (allowedLocations !== null) {
+        if (allowedLocations.length === 0) {
+          setHistory([]);
+          setLoading(false);
+          return;
+        }
+        query = query.in('location_id', allowedLocations);
       }
 
       const { data, error } = await query;
@@ -685,11 +692,11 @@ export default function ChecklistInteractive() {
                 <table className="gsc-table w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200">
-                      <th className="px-6 py-6 text-[12px] font-normal text-[#002855] tracking-[0.2em]">Cuestionario</th>
-                      <th className="px-4 py-6 text-[12px] font-normal text-[#002855] tracking-[0.2em]">Ubicación / Información</th>
-                      <th className="px-4 py-6 text-[12px] font-normal text-[#002855] tracking-[0.2em]">Progreso</th>
-                      <th className="px-4 py-6 text-[12px] font-normal text-[#002855] tracking-[0.2em]">Estado</th>
-                      <th className="px-6 py-6 text-[12px] font-normal text-[#002855] tracking-[0.2em] text-right">Acciones</th>
+                      <th className="px-6 py-6 text-[11px] font-bold text-black uppercase tracking-[0.14em]">Cuestionario</th>
+                      <th className="px-4 py-6 text-[11px] font-bold text-black uppercase tracking-[0.14em]">Ubicación / Información</th>
+                      <th className="px-4 py-6 text-[11px] font-bold text-black uppercase tracking-[0.14em]">Progreso</th>
+                      <th className="px-4 py-6 text-[11px] font-bold text-black uppercase tracking-[0.14em]">Estado</th>
+                      <th className="px-6 py-6 text-[11px] font-bold text-black uppercase tracking-[0.14em] text-right">Acciones</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">

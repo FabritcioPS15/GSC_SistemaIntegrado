@@ -19,6 +19,7 @@ import { useAuth } from '../../../aplicacion/proveedores/ContextoAutenticacion';
 import BaseForm, { FormSection, FormField, FormInput, FormSelect, FormTextarea } from '../../../compartido/componentes/formularios/FormularioBase';
 import { notifyTicketCreated } from '../../../compartido/servicios/notificaciones';
 import { useNotify } from '../../../compartido/ganchos/useNotificar';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
 import {
   COMPLEXITY_CATEGORY,
   DEFAULT_COMPLEXITY,
@@ -36,6 +37,7 @@ type TicketFormProps = {
 
 export default function TicketForm({ onClose, onSave }: TicketFormProps) {
   const { user } = useAuth(); // Usuario actual autenticado
+  const allowedLocations = useAllowedLocations();
   const { success: notifySuccess } = useNotify();
   const [loading, setLoading] = useState(false); // Indicador de envío en progreso
   const [locations, setLocations] = useState<any[]>([]); // Lista de sedes disponibles
@@ -93,22 +95,33 @@ export default function TicketForm({ onClose, onSave }: TicketFormProps) {
   // Auto-asigna la sede del usuario actual
   // Si el usuario tiene una sede asignada, la usa por defecto
   useEffect(() => {
-    if (user?.location_id && !formData.location_id) {
+    const sedePermitida = allowedLocations && allowedLocations.length === 1
+      ? allowedLocations[0]
+      : user?.location_id;
+    if (sedePermitida && !formData.location_id) {
       setFormData(prev => ({
         ...prev,
-        location_id: user.location_id || ''
+        location_id: sedePermitida || ''
       }));
     }
-  }, [user?.location_id]);
+  }, [user?.location_id, allowedLocations]);
 
   // Obtiene todas las sedes desde la base de datos
   // Se usa para el selector de ubicación del ticket
   const fetchLocations = async () => {
     try {
-      const { data, error } = await supabase
+      if (allowedLocations !== null && allowedLocations.length === 0) {
+        setLocations([]);
+        return;
+      }
+      let query = supabase
         .from('locations')
         .select('*')
         .order('name');
+      if (allowedLocations !== null && allowedLocations.length > 0) {
+        query = query.in('id', allowedLocations);
+      }
+      const { data, error } = await query;
 
       if (!error && data) {
         setLocations(data);

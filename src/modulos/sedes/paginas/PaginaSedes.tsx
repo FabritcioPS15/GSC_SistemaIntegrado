@@ -36,9 +36,12 @@ import DetailModal, {
 } from '../../../compartido/componentes/interfaz/ModalDetalle';
 import { useNotify } from '../../../compartido/ganchos/useNotificar';
 import { useSelectionMode } from '../../../compartido/ganchos/useModoSeleccion';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
+import { rubroOptionsFromLocations } from '../../../compartido/utilidades/utilidadesFiltros';
 
 export default function Sedes() {
   const { canEdit } = useAuth();
+  const allowedLocations = useAllowedLocations();
   const { confirm, success: notifySuccess, error: notifyError } = useNotify();
   const [locations, setLocations] = useState<Location[]>([]);
   const [companies, setCompanies] = useState<Record<string, string>>({});
@@ -90,7 +93,15 @@ export default function Sedes() {
 
   const fetchLocations = async () => {
     try {
-      const { data, error } = await supabase.from('locations').select('*').eq('is_active', true).order('name');
+      if (allowedLocations !== null && allowedLocations.length === 0) {
+        setLocations([]);
+        return;
+      }
+      let query = supabase.from('locations').select('*').eq('is_active', true).order('name');
+      if (allowedLocations !== null && allowedLocations.length > 0) {
+        query = query.in('id', allowedLocations);
+      }
+      const { data, error } = await query;
       if (error) {
         console.error('Error al cargar sedes:', error);
       }
@@ -374,25 +385,6 @@ export default function Sedes() {
     }
   };
 
-  const renderSortableHeader = (label: string, sortKey: 'name' | 'cameras') => {
-    const isSorted = sortField === sortKey;
-    return (
-      <button
-        onClick={() => handleSort(sortKey)}
-        className="flex items-center gap-1.5 hover:text-[#002855] text-slate-400 transition-colors"
-      >
-        <span className="text-[12px] font-black text-[#002855] tracking-[0.2em]">{label}</span>
-        {isSorted ? (
-          <span className="text-[#002855] text-[10px]">
-            {sortDirection === 'asc' ? '▲' : '▼'}
-          </span>
-        ) : (
-          <span className="text-slate-300 text-[10px] opacity-50">▲▼</span>
-        )}
-      </button>
-    );
-  };
-
   return (
     <>
       <div className="flex flex-col h-full bg-[#f8fafc]">
@@ -415,7 +407,7 @@ export default function Sedes() {
           >
             <FilterBar
               filters={[
-                { key: 'business_type', placeholder: 'TODOS LOS RUBROS', icon: Filter, iconClassName: 'text-rose-500', wrapperClassName: 'md:min-w-[220px]', options: rubroEntries.map(type => ({ value: type, label: BUSINESS_TYPE_LABELS[type as keyof typeof BUSINESS_TYPE_LABELS] })) },
+                { key: 'business_type', placeholder: 'TODOS LOS RUBROS', icon: Filter, iconClassName: 'text-rose-500', wrapperClassName: 'md:min-w-[220px]', options: rubroOptionsFromLocations(locations) },
                 { key: 'company_id', placeholder: 'TODAS LAS UNIDADES DE NEGOCIO', icon: Building, iconClassName: 'text-blue-500', wrapperClassName: 'md:min-w-[220px]', options: companyEntries.map(id => ({ value: id, label: companies[id] })) },
               ]}
               values={{ company_id: selectedCompanies, business_type: selectedRubros }}
@@ -600,24 +592,12 @@ export default function Sedes() {
                               <input type="checkbox" checked={paginatedData.length > 0 && selectedIds.length === paginatedData.length} onChange={toggleSelectAll} className="w-4 h-4 rounded border-slate-300 text-[#002855] focus:ring-[#002855]/30 cursor-pointer" />
                             </TableHead>
                           )}
-                          <TableHead>
-                            {renderSortableHeader('SEDE', 'name')}
-                          </TableHead>
-                          <TableHead>
-                            <span className="text-[12px] font-black text-[#002855] tracking-[0.15em]">Rubro</span>
-                          </TableHead>
-                          <TableHead>
-                            <span className="text-[12px] font-black text-[#002855] tracking-[0.15em]">Unidad de Negocio</span>
-                          </TableHead>
-                          <TableHead>
-                            <span className="text-[12px] font-black text-[#002855] tracking-[0.15em]">Dirección</span>
-                          </TableHead>
-                          <TableHead>
-                            {renderSortableHeader('CÁMARAS', 'cameras')}
-                          </TableHead>
-                          <TableHead className="text-center">
-                            <span className="text-[12px] font-black text-[#002855] tracking-[0.15em]">Acciones</span>
-                          </TableHead>
+                          <TableHead sortable isSorted={sortField === 'name'} sortDirection={sortDirection} onClick={() => handleSort('name')}>SEDE</TableHead>
+                          <TableHead>Rubro</TableHead>
+                          <TableHead>Unidad de Negocio</TableHead>
+                          <TableHead>Dirección</TableHead>
+                          <TableHead sortable isSorted={sortField === 'cameras'} sortDirection={sortDirection} onClick={() => handleSort('cameras')}>CÁMARAS</TableHead>
+                          <TableHead className="text-center">Acciones</TableHead>
                         </tr>
                       </TableHeader>
                       <TableBody>

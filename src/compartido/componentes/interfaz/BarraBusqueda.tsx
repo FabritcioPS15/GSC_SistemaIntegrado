@@ -123,7 +123,7 @@ export default function SearchBar({
         onFocus={() => setIsFocused(true)}
         onBlur={() => setTimeout(() => setIsFocused(false), 200)}
         onKeyDown={handleKeyDown}
-        className={`w-full pl-12 pr-4 py-3 text-[12px] text-[#002855] bg-slate-50 border border-slate-200 focus:bg-white focus:border-[#002855]/30 focus:ring-4 focus:ring-[#002855]/5 outline-none transition-all placeholder:text-slate-300 uppercase tracking-[0.1em] ${isFocused ? 'font-semibold' : ''}`}
+        className={`w-full h-10 pl-12 pr-4 text-[12px] text-[#002855] bg-slate-50 border border-slate-200 focus:bg-white focus:border-[#002855]/30 focus:ring-4 focus:ring-[#002855]/5 outline-none transition-all placeholder:text-slate-300 uppercase tracking-[0.1em] ${isFocused ? 'font-semibold' : ''}`}
       />
 
       {/* Botón de limpiar */}

@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { FileText, Plus, Search, CheckCircle, XCircle, Trash2, Eye, MapPin, X } from 'lucide-react';
+import { FileText, Plus, Search, CheckCircle, XCircle, Trash2, Eye, MapPin, X, Frown } from 'lucide-react';
 import { FaFilePdf } from 'react-icons/fa6';
 import { RiFileExcel2Fill } from 'react-icons/ri';
 import { supabase } from '../../../compartido/servicios/supabase';
@@ -459,16 +459,6 @@ export default function RequestsPage() {
         {/* Table */}
         {loading ? (
           <LoadingSpinner label="Cargando solicitudes..." />
-        ) : paginatedRequests.length === 0 ? (
-          <div className="text-center py-12">
-            <FileText size={48} className="mx-auto mb-4 text-[#002855] opacity-20" />
-            <p className="text-[#002855] font-black text-xs tracking-widest mb-2">Sin solicitudes</p>
-            <p className="text-slate-400 text-[10px] font-bold tracking-tight">
-              {searchTerm || statusFilter.length > 0 || priorityFilter.length > 0 || categoryFilter.length > 0 
-                ? 'Intenta ajustando los filtros' 
-                : 'Aún no se han creado solicitudes'}
-            </p>
-          </div>
         ) : (
           <>
           <div className="hidden md:flex bg-white border border-slate-200 shadow-sm overflow-hidden flex-col rounded-none">
@@ -506,7 +496,19 @@ export default function RequestsPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {paginatedRequests.map((request) => (
+                  {paginatedRequests.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={8} className="text-center py-12">
+                        <Frown size={48} className="mx-auto mb-4 text-[#002855] opacity-20" />
+                        <p className="text-[#002855] font-black text-xs tracking-widest mb-2">Sin solicitudes</p>
+                        <p className="text-slate-400 text-[10px] font-bold tracking-tight">
+                          {searchTerm || statusFilter.length > 0 || priorityFilter.length > 0 || categoryFilter.length > 0
+                            ? 'Intenta ajustando los filtros'
+                            : 'Aún no se han llenado los datos'}
+                        </p>
+                      </TableCell>
+                    </TableRow>
+                  ) : paginatedRequests.map((request) => (
                     <TableRow key={request.id}>
                       <TableCell>
                         <div className="flex items-center gap-3">
@@ -600,6 +602,17 @@ export default function RequestsPage() {
 
           {/* Mobile card view */}
           <div className="md:hidden space-y-3">
+            {paginatedRequests.length === 0 && (
+              <div className="text-center py-12 bg-white border border-slate-200">
+                <Frown size={48} className="mx-auto mb-4 text-[#002855] opacity-20" />
+                <p className="text-[#002855] font-black text-xs tracking-widest mb-2">Sin solicitudes</p>
+                <p className="text-slate-400 text-[10px] font-bold tracking-tight">
+                  {searchTerm || statusFilter.length > 0 || priorityFilter.length > 0 || categoryFilter.length > 0
+                    ? 'Intenta ajustando los filtros'
+                    : 'Aún no se han llenado los datos'}
+                </p>
+              </div>
+            )}
             {paginatedRequests.map((request) => (
               <div key={request.id} className="bg-white border border-slate-200 p-4 active:bg-slate-50 transition-all cursor-pointer" onClick={() => handleView(request)}>
                 <div className="flex items-start justify-between gap-2 mb-2">
@@ -654,7 +667,7 @@ export default function RequestsPage() {
       {/* Form Modal */}
       {showForm && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-none shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-none shadow-2xl w-full max-w-4xl max-h-[80vh] overflow-y-auto">
             <RequestForm onClose={() => setShowForm(false)} onSave={() => { setShowForm(false); fetchRequests(); }} />
           </div>
         </div>

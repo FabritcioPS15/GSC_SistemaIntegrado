@@ -3,6 +3,7 @@ import { Car } from 'lucide-react';
 import { supabase, Location, VehicleType } from '../../../compartido/servicios/supabase';
 import BaseForm, { FormSection, FormField, FormInput, FormSelect } from '../../../compartido/componentes/formularios/FormularioBase';
 import { useNotify } from '../../../compartido/ganchos/useNotificar';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
 
 type FlotaVehicularFormProps = {
   onClose: () => void;
@@ -12,6 +13,7 @@ type FlotaVehicularFormProps = {
 
 export default function FlotaVehicularForm({ onClose, onSave, editVehicle }: FlotaVehicularFormProps) {
   const { success: notifySuccess } = useNotify();
+  const allowedLocations = useAllowedLocations();
   const [locations, setLocations] = useState<Location[]>([]);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -40,13 +42,26 @@ export default function FlotaVehicularForm({ onClose, onSave, editVehicle }: Flo
 
   useEffect(() => {
     fetchLocations();
+    // Si el usuario está restringido a una sola sede, fijar esa sede en vehículos nuevos
+    if (!editVehicle && allowedLocations !== null && allowedLocations.length === 1) {
+      setFormData(prev => ({ ...prev, ubicacion_actual: allowedLocations[0] }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const fetchLocations = async () => {
-    const { data } = await supabase
+    if (allowedLocations !== null && allowedLocations.length === 0) {
+      setLocations([]);
+      return;
+    }
+    let query = supabase
       .from('locations')
       .select('*')
       .order('name');
+    if (allowedLocations !== null && allowedLocations.length > 0) {
+      query = query.in('id', allowedLocations);
+    }
+    const { data } = await query;
     if (data) setLocations(data);
   };
 

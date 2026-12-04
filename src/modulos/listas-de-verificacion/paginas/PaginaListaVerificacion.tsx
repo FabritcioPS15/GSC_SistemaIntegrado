@@ -17,12 +17,14 @@ import Pagination from '../../../compartido/componentes/interfaz/Paginacion';
 
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, TableActionButton } from '../../../compartido/componentes/interfaz/Tabla';
 import { useNotify } from '../../../compartido/ganchos/useNotificar';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
 import { Building2 } from 'lucide-react';
 import { generateExcel, generatePDF } from '../../../compartido/utilidades/utilidadesExportacion';
 
 export default function Checklist({ type }: { type?: string }) {
    const navigate = useNavigate();
    const { canEdit, user } = useAuth();
+   const allowedLocations = useAllowedLocations();
    const { error: notifyError, success: notifySuccess, confirm } = useNotify();
    const [locations, setLocations] = useState<Location[]>([]);
    const [searchTerm, setSearchTerm] = useState('');
@@ -61,18 +63,15 @@ export default function Checklist({ type }: { type?: string }) {
 
          let filteredResults = (locationsData as Location[]).filter(loc => loc.is_active !== false);
 
-         const privilegedRoles = ['super_admin', 'sistemas', 'gerencia', 'supervisores'];
-         const isPrivileged = user && privilegedRoles.includes(user.role);
-
-         if (!isPrivileged && user?.location_id) {
-            filteredResults = filteredResults.filter(loc => loc.id === user.location_id);
+         if (allowedLocations !== null) {
+            filteredResults = filteredResults.filter(loc => allowedLocations.includes(loc.id));
          }
 
          setLocations(filteredResults);
       } catch (err) {
          console.error('Error fetching locations:', err);
       }
-   }, [user]);
+   }, [user, allowedLocations]);
 
    useEffect(() => {
       fetchLocations();

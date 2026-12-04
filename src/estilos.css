@@ -73,7 +73,8 @@
     font-family: inherit;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    background-color: #f8f9fc;
+    background-color: #0f172a;
+    color: #f8fafc;
   }
 
   button, input, optgroup, select, textarea {
@@ -97,19 +98,37 @@
     to { opacity: 1; }
   }
 
-  /* Zebra Striping sutil para tablas */
-  .gsc-table tbody tr:nth-child(even):not(:hover):not(.bg-blue-50) {
-    background-color: #f8fafc;
+  /* Estilos para tablas GSC - Diseño unificado */
+  .gsc-table {
+    border-collapse: collapse;
+    width: 100%;
   }
 
-  /* Tipografía base en tablas GSC */
   .gsc-table thead th {
     font-size: 11px;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.14em;
+    font-weight: 700;
+    color: #000;
+    text-transform: uppercase;
+    padding: 0.75rem 1rem;
+    text-align: left;
   }
 
   .gsc-table tbody td {
     font-size: 13px;
+    padding: 0.75rem 1rem;
+    color: #002855;
+    overflow: hidden;
+  }
+
+  /* Zebra Striping sutil para tablas */
+  .gsc-table tbody tr:nth-child(even):not(:hover) {
+    background-color: #f8fafc;
+  }
+
+  /* Ocultar control de redimensión en la última columna */
+  .gsc-table thead th.gsc-th:last-child .gsc-col-resize {
+    display: none;
   }
 }
 

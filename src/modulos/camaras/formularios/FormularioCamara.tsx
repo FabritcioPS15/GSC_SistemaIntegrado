@@ -18,6 +18,7 @@ import MultiStepForm from '../../../compartido/componentes/formularios/Formulari
 import { FormField, FormInput, FormSelect, FormTextarea } from '../../../compartido/componentes/formularios/FormularioBase';
 import CameraDiskManager from '../componentes/GestorDiscosCamara';
 import { useNotify } from '../../../compartido/ganchos/useNotificar';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
 
 type CameraFormProps = {
   onClose: () => void;
@@ -27,6 +28,7 @@ type CameraFormProps = {
 
 export default function CameraForm({ onClose, onSave, editCamera }: CameraFormProps) {
   const { success: notifySuccess } = useNotify();
+  const allowedLocations = useAllowedLocations();
   const [locations, setLocations] = useState<Location[]>([]);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -82,10 +84,18 @@ export default function CameraForm({ onClose, onSave, editCamera }: CameraFormPr
   };
 
   const fetchLocations = async () => {
-    const { data } = await supabase
+    if (allowedLocations !== null && allowedLocations.length === 0) {
+      setLocations([]);
+      return;
+    }
+    let query = supabase
       .from('locations')
       .select('*')
       .order('name');
+    if (allowedLocations !== null && allowedLocations.length > 0) {
+      query = query.in('id', allowedLocations);
+    }
+    const { data } = await query;
     if (data) setLocations(data);
   };
 

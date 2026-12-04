@@ -1,0 +1,89 @@
+/* Estilos para la Barra Lateral Mejorada */
+
+.sidebar-container {
+  @apply bg-black text-stone-300 h-screen transition-[width,transform] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] fixed left-0 top-0 z-[110] flex flex-col shadow-2xl overflow-hidden;
+}
+
+.sidebar-header {
+  @apply h-16 flex items-center justify-between px-3 border-b border-white/5 shrink-0;
+}
+
+.sidebar-toggle-button {
+  @apply p-1.5 rounded-md transition-colors text-stone-600 hover:text-orange-200 hover:bg-white/5;
+}
+
+.sidebar-logo {
+  @apply h-12 object-contain;
+}
+
+.sidebar-scroll {
+  @apply flex-1 overflow-y-auto py-3 min-h-0;
+}
+
+.sidebar-section-title {
+  @apply group/section flex w-full items-center gap-2.5 rounded-lg px-3 py-1.5 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-orange-500/40;
+}
+
+.sidebar-section-label {
+  @apply whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.18em] transition-colors;
+}
+
+.sidebar-section-icon {
+  @apply h-px flex-1 transition-colors;
+}
+
+.sidebar-item-expanded {
+  @apply relative flex w-full items-center gap-2.5 px-3 py-2 rounded-lg transition-colors group/link text-left;
+}
+
+.sidebar-item-active {
+  @apply bg-gradient-to-r from-orange-500/20 via-orange-500/10 to-transparent text-orange-50 font-medium;
+}
+
+.sidebar-item-icon {
+  @apply shrink-0 transition-colors;
+}
+
+.sidebar-item-label {
+  @apply text-[14px] flex-1 truncate;
+}
+
+.sidebar-submenu {
+  @apply overflow-hidden transition-[max-height,opacity] duration-200 ease-in-out;
+}
+
+.sidebar-submenu-item {
+  @apply flex items-center;
+}
+
+.sidebar-submenu-link {
+  @apply flex flex-1 items-center gap-2.5 px-3 py-1.5 text-[13px] rounded-md transition-colors;
+}
+
+.sidebar-submenu-icon {
+  @apply w-1 h-1 rounded-full bg-stone-600 shrink-0;
+}
+
+.sidebar-submenu-link-active {
+  @apply text-orange-50 bg-orange-500/15 font-medium;
+}
+
+.sidebar-submenu-link-inactive {
+  @apply text-stone-400 hover:text-orange-50 hover:bg-white/5;
+}
+
+.sidebar-item-collapsed {
+  @apply relative flex h-10 w-10 items-center justify-center rounded-xl border transition-all duration-300;
+}
+
+.sidebar-item-collapsed-active {
+  @apply border-orange-600 bg-orange-600 text-white shadow-lg shadow-orange-200;
+}
+
+.sidebar-item-collapsed-inactive {
+  @apply border-orange-500 bg-orange-500 text-white shadow-sm shadow-orange-200 hover:border-orange-600 hover:bg-orange-600;
+}
+
+.sidebar-item-badge {
+  @apply absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-white bg-rose-600 px-1 text-[9px] font-bold text-white shadow-sm;
+}

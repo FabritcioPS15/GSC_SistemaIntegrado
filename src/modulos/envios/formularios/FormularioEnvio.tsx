@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Truck, Search } from 'lucide-react';
 import { supabase, AssetWithDetails, Location } from '../../../compartido/servicios/supabase';
 import BaseForm, { FormSection, FormField, FormInput, FormSelect, FormTextarea } from '../../../compartido/componentes/formularios/FormularioBase';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
 
 type ShipmentType = {
   id: string;
@@ -26,6 +27,7 @@ type ShipmentFormProps = {
 };
 
 export default function ShipmentForm({ onClose, onSave, editShipment }: ShipmentFormProps) {
+  const allowedLocations = useAllowedLocations();
   const [assets, setAssets] = useState<AssetWithDetails[]>([]);
   const [filteredAssets, setFilteredAssets] = useState<AssetWithDetails[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
@@ -71,7 +73,12 @@ export default function ShipmentForm({ onClose, onSave, editShipment }: Shipment
 
   const fetchAssets = async () => {
     try {
-      const { data, error } = await supabase
+      if (allowedLocations !== null && allowedLocations.length === 0) {
+        setAssets([]);
+        setFilteredAssets([]);
+        return;
+      }
+      let query = supabase
         .from('assets')
         .select(`
           *,
@@ -79,6 +86,10 @@ export default function ShipmentForm({ onClose, onSave, editShipment }: Shipment
           category:category_id(name)
         `)
         .eq('status', 'active');
+
+      if (allowedLocations !== null) query = query.in('location_id', allowedLocations);
+
+      const { data, error } = await query;
 
       if (!error && data) {
         setAssets(data);
@@ -91,10 +102,18 @@ export default function ShipmentForm({ onClose, onSave, editShipment }: Shipment
 
   const fetchLocations = async () => {
     try {
-      const { data, error } = await supabase
+      if (allowedLocations !== null && allowedLocations.length === 0) {
+        setLocations([]);
+        return;
+      }
+      let query = supabase
         .from('locations')
         .select('*')
         .order('name');
+      if (allowedLocations !== null && allowedLocations.length > 0) {
+        query = query.in('id', allowedLocations);
+      }
+      const { data, error } = await query;
 
       if (!error && data) {
         setLocations(data);

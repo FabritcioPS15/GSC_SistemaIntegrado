@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 // Forzar importación para evitar caché
-import { Home, Settings, HelpCircle, Menu, Image as ImageIcon, Check, User as UserIcon, LogOut, ChevronRight, Calendar, AlertTriangle, MapPin, RefreshCw } from 'lucide-react';
+import { Home, Settings, HelpCircle, Menu, Image as ImageIcon, Check, User as UserIcon, LogOut, ChevronRight, Calendar, AlertTriangle, MapPin, RefreshCw, Search, Bell, ScanLine } from 'lucide-react';
 import { supabase, SutranVisit } from '../../compartido/servicios/supabase';
 import { useAuth } from '../proveedores/ContextoAutenticacion';
 import { useRoles } from '../proveedores/ContextoRoles';
@@ -9,6 +9,8 @@ import NotificationsFinal from '../../compartido/componentes/NotificacionesFinal
 import { RoleIcon, getRoleSolidStyle } from '../../compartido/componentes/interfaz/RolVisual';
 import Loader from '../../compartido/componentes/interfaz/Cargador';
 import NavbarDropdown from '../../compartido/componentes/interfaz/DesplegableNavbar';
+import PanelNotificaciones from './PanelNotificaciones';
+import EscanerQR from '../../compartido/componentes/interfaz/EscanerQR';
 
 const ROUTE_LABELS: Record<string, string> = {
     // Módulos principales
@@ -43,6 +45,8 @@ const ROUTE_LABELS: Record<string, string> = {
     'tickets': 'Mesa de Ayuda',
 
     // Sub-rutas específicas
+    'activo': 'Activo',
+    'asset': 'Activo',
     'mine': 'Mis Tickets',
     'reports': 'Reportes',
     'painpoint': 'Puntos Críticos',
@@ -139,12 +143,35 @@ export default function TopHeader({ onMobileMenuClick, sidebarCollapsed }: TopHe
             .replace(/\b\w/g, l => l.toUpperCase());
     };
 
+    // Etiqueta dinámica para la ficha de un activo (/inventory/activo/:id o /asset/:id)
+    const [assetCrumbLabel, setAssetCrumbLabel] = useState<string | null>(null);
+    useEffect(() => {
+        const match = location.pathname.match(/\/inventory\/(?:activo|asset)\/([^/?#]+)/);
+        if (!match) {
+            setAssetCrumbLabel(null);
+            return;
+        }
+        const assetId = match[1];
+        let cancelled = false;
+        supabase
+            .from('assets')
+            .select('codigo_patrimonial, codigo_unico, nombre, item')
+            .eq('id', assetId)
+            .maybeSingle()
+            .then(({ data }) => {
+                if (cancelled) return;
+                const label = data?.codigo_patrimonial || data?.codigo_unico || data?.nombre || data?.item;
+                setAssetCrumbLabel(label ? String(label) : null);
+            });
+        return () => { cancelled = true; };
+    }, [location.pathname]);
+
     const breadcrumbItems = useMemo(() => {
         const pathnames = location.pathname.split('/').filter(Boolean);
         return pathnames.map((name, index) => {
             const isLast = index === pathnames.length - 1;
             const fullPath = `/${pathnames.slice(0, index + 1).join('/')}`;
-            const label = getSegmentLabel(name);
+            const label = isLast && assetCrumbLabel ? assetCrumbLabel : getSegmentLabel(name);
             return {
                 name,
                 label,
@@ -152,7 +179,7 @@ export default function TopHeader({ onMobileMenuClick, sidebarCollapsed }: TopHe
                 isLast,
             };
         });
-    }, [location.pathname]);
+    }, [location.pathname, assetCrumbLabel]);
 
 
 
@@ -163,6 +190,8 @@ export default function TopHeader({ onMobileMenuClick, sidebarCollapsed }: TopHe
     const [showSutranPopup, setShowSutranPopup] = useState(false);
 
     const [showHelpModal, setShowHelpModal] = useState(false);
+
+    const [showScanner, setShowScanner] = useState(false);
 
     const [sutranNotifications, setSutranNotifications] = useState<SutranVisit[]>([]);
 
@@ -464,6 +493,37 @@ export default function TopHeader({ onMobileMenuClick, sidebarCollapsed }: TopHe
         }
     };
 
+    // Procesar resultado del escáner QR: URL de ficha o código/ID de activo
+    const handleScanResult = async (texto: string) => {
+        setShowScanner(false);
+        const raw = texto.trim();
+        if (!raw) return;
+
+        // Si el QR contiene una URL del sistema, extraer el ID del activo
+        const urlMatch = raw.match(/\/(?:activo|asset)\/([^/?#]+)/);
+        if (urlMatch) {
+            navigate(`/inventory/activo/${urlMatch[1]}`);
+            return;
+        }
+
+        // Si es un código/ID suelto, buscar el activo en la BD
+        try {
+            const { data } = await supabase
+                .from('assets')
+                .select('id')
+                .or(`id.eq.${raw},codigo_patrimonial.eq.${raw},codigo_unico.eq.${raw}`)
+                .maybeSingle();
+
+            if (data) {
+                navigate(`/inventory/activo/${data.id}`);
+            } else {
+                alert('No se encontró un activo con ese código QR.');
+            }
+        } catch {
+            alert('Error al buscar el activo escaneado.');
+        }
+    };
+
     return (
 
         <header className={`h-14 bg-white text-gray-800 font-sans flex items-center justify-between sticky top-0 z-[100] shadow-lg border-b border-gray-200 transition-all duration-300 ${sidebarCollapsed ? 'lg:px-6 px-6' : 'lg:px-6 px-6'}`}>
@@ -540,6 +600,16 @@ export default function TopHeader({ onMobileMenuClick, sidebarCollapsed }: TopHe
             <div className="flex items-center gap-2">
 
                 <div className="flex items-center gap-1">
+                    <button
+                        type="button"
+                        onClick={() => setShowScanner(true)}
+                        className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#002855] shadow-sm transition-all duration-300 hover:border-[#002855] hover:bg-[#002855]/5"
+                        title="Escanear código QR"
+                        aria-label="Escanear código QR"
+                    >
+                        <ScanLine size={18} />
+                    </button>
+
                     <NotificationsFinal open={showNotifications} onOpenChange={handleNotificationsOpenChange} />
 
                     <div className="relative" ref={sutranPopupRef}>
@@ -1004,6 +1074,13 @@ export default function TopHeader({ onMobileMenuClick, sidebarCollapsed }: TopHe
                 </div>
 
             </div>
+
+            {showScanner && (
+                <EscanerQR
+                    onClose={() => setShowScanner(false)}
+                    onScan={handleScanResult}
+                />
+            )}
 
         </header>
 

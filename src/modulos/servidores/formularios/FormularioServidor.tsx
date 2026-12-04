@@ -7,6 +7,7 @@ import { supabase, Location, Server } from '../../../compartido/servicios/supaba
 import BaseForm, { FormSection, FormField, FormInput, FormSelect } from '../../../compartido/componentes/formularios/FormularioBase';
 
 import { useNotify } from '../../../compartido/ganchos/useNotificar';
+import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
 
 
 
@@ -25,6 +26,7 @@ interface ServerFormProps {
 export default function ServerForm({ editServer, onClose, onSave }: ServerFormProps) {
 
   const { success: notifySuccess } = useNotify();
+  const allowedLocations = useAllowedLocations();
 
   const [loading, setLoading] = useState(false);
 
@@ -88,20 +90,25 @@ export default function ServerForm({ editServer, onClose, onSave }: ServerFormPr
 
     try {
 
-      const { data, error } = await supabase
-
+      if (allowedLocations !== null && allowedLocations.length === 0) {
+        setLocations([]);
+        return;
+      }
+      let query = supabase
         .from('locations')
-
         .select('*')
-
         .order('name');
-
-
+      if (allowedLocations !== null && allowedLocations.length > 0) {
+        query = query.in('id', allowedLocations);
+        // Si el usuario solo tiene una sede permitida y es un servidor nuevo, fijarla
+        if (!editServer && allowedLocations.length === 1) {
+          setFormData(prev => ({ ...prev, location_id: allowedLocations[0] }));
+        }
+      }
+      const { data, error } = await query;
 
       if (!error && data) {
-
         setLocations(data);
-
       }
 
     } catch (error) {

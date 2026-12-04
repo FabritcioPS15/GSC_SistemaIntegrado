@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
-import { Plus, Trash2, MapPin, Search, FileText, ChevronDown, ChevronUp } from 'lucide-react';
+import { Plus, Trash2, MapPin, Search, FileText } from 'lucide-react';
 import Pagination from '../../../compartido/componentes/interfaz/Paginacion';
 import { supabase, Location } from '../../../compartido/servicios/supabase';
 import { generatePDF, generateExcel } from '../../../compartido/utilidades/utilidadesExportacion';
@@ -7,6 +7,7 @@ import { BUSINESS_TYPE_LABELS } from '../../../compartido/tipos/inventario.tipos
 import Swal from 'sweetalert2';
 import { useAuth } from '../../../aplicacion/proveedores/ContextoAutenticacion';
 import { useAllowedLocations } from '../../../compartido/ganchos/useSedesPermitidas';
+import { rubroOptionsFromLocations } from '../../../compartido/utilidades/utilidadesFiltros';
 import TituloHabilitanteForm from '../formularios/FormularioTituloHabilitante';
 import TituloHabilitanteDetails from '../componentes/DetallesTituloHabilitante';
 import ActionToolbar from '../../../compartido/componentes/interfaz/BarraHerramientasAcciones';
@@ -418,7 +419,7 @@ export default function TitulosHabilitantes() {
         >
           <FilterBar
             filters={[
-              { key: 'business_type', placeholder: 'TODOS LOS RUBROS', icon: MapPin, iconClassName: 'text-blue-500', wrapperClassName: 'md:min-w-[220px]', options: Object.entries(BUSINESS_TYPE_LABELS).map(([value, label]) => ({ value, label })) },
+              { key: 'business_type', placeholder: 'TODOS LOS RUBROS', icon: MapPin, iconClassName: 'text-blue-500', wrapperClassName: 'md:min-w-[220px]', options: rubroOptionsFromLocations(locations) },
               { key: 'location', placeholder: 'TODAS LAS SEDES', icon: MapPin, iconClassName: 'text-rose-500', wrapperClassName: 'md:min-w-[240px]', options: filteredLocations.map(loc => ({ value: loc.id, label: loc.companies?.name ? `${loc.name} (${loc.companies.name})` : loc.name })) },
             ]}
             values={{ location: selectedLocations, business_type: selectedRubros }}
@@ -609,62 +610,14 @@ export default function TitulosHabilitantes() {
                       </TableHead>
                     )}
 
-                    <TableHead>
-                      <button
-                        onClick={() => handleSort('titulo')}
-                        className="flex items-center justify-start gap-2 hover:text-blue-600 transition-colors"
-                      >
-                        <span className="text-[12px] font-semibold text-[#002855] tracking-[0.2em]">Título</span>
-                        {sortField === 'titulo' && (
-                          sortDirection === 'asc' ? <ChevronUp size={12} /> : <ChevronDown size={12} />
-                        )}
-                      </button>
-                    </TableHead>
-                    <TableHead>
-                      <button
-                        onClick={() => handleSort('tipo')}
-                        className="flex items-center justify-start gap-2 hover:text-blue-600 transition-colors"
-                      >
-                        <span className="text-[12px] font-semibold text-[#002855] tracking-[0.2em]">Tipo</span>
-                        {sortField === 'tipo' && (
-                          sortDirection === 'asc' ? <ChevronUp size={12} /> : <ChevronDown size={12} />
-                        )}
-                      </button>
-                    </TableHead>
-                    <TableHead>
-                      <span className="text-[12px] font-semibold text-[#002855] tracking-[0.2em]">Vigencia Del</span>
-                    </TableHead>
-                    <TableHead>
-                      <span className="text-[12px] font-semibold text-[#002855] tracking-[0.2em]">Vigencia Al</span>
-                    </TableHead>
-                    <TableHead>
-                      <span className="text-[12px] font-semibold text-[#002855] tracking-[0.2em]">Vigencia Doc.</span>
-                    </TableHead>
-                    <TableHead>
-                      <button
-                        onClick={() => handleSort('fecha_vencimiento')}
-                        className="flex items-center justify-start gap-2 hover:text-blue-600 transition-colors"
-                      >
-                        <span className="text-[12px] font-semibold text-[#002855] tracking-[0.2em]">Días para Vencer</span>
-                        {sortField === 'fecha_vencimiento' && (
-                          sortDirection === 'asc' ? <ChevronUp size={12} /> : <ChevronDown size={12} />
-                        )}
-                      </button>
-                    </TableHead>
-                    <TableHead>
-                      <button
-                        onClick={() => handleSort('ubicacion')}
-                        className="flex items-center justify-start gap-2 hover:text-blue-600 transition-colors"
-                      >
-                        <span className="text-[12px] font-semibold text-[#002855] tracking-[0.2em]">Ubicación</span>
-                        {sortField === 'ubicacion' && (
-                          sortDirection === 'asc' ? <ChevronUp size={12} /> : <ChevronDown size={12} />
-                        )}
-                      </button>
-                    </TableHead>
-                    <TableHead className="text-center">
-                      <span className="text-[12px] font-semibold text-[#002855] tracking-[0.2em]">Acciones</span>
-                    </TableHead>
+                    <TableHead sortable isSorted={sortField === 'titulo'} sortDirection={sortDirection} onClick={() => handleSort('titulo')}>Título</TableHead>
+                    <TableHead sortable isSorted={sortField === 'tipo'} sortDirection={sortDirection} onClick={() => handleSort('tipo')}>Tipo</TableHead>
+                    <TableHead>Vigencia Del</TableHead>
+                    <TableHead>Vigencia Al</TableHead>
+                    <TableHead>Vigencia Doc.</TableHead>
+                    <TableHead sortable isSorted={sortField === 'fecha_vencimiento'} sortDirection={sortDirection} onClick={() => handleSort('fecha_vencimiento')}>Días para Vencer</TableHead>
+                    <TableHead sortable isSorted={sortField === 'ubicacion'} sortDirection={sortDirection} onClick={() => handleSort('ubicacion')}>Ubicación</TableHead>
+                    <TableHead className="text-center">Acciones</TableHead>
                   </tr>
                 </TableHeader>
                 <TableBody>

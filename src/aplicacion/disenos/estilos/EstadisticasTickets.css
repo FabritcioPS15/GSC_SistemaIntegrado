@@ -1,0 +1,110 @@
+/* Estilos para el componente de Estadísticas de Tickets */
+
+.statistics-container {
+  @apply bg-zinc-900/50 border border-white/5 rounded-xl overflow-hidden;
+}
+
+.statistics-header {
+  @apply p-6 border-b border-white/5 bg-zinc-900/30;
+}
+
+.statistics-title {
+  @apply font-semibold text-stone-100;
+}
+
+.statistics-subtitle {
+  @apply text-sm text-stone-400 mt-1;
+}
+
+.statistics-main-metrics {
+  @apply grid grid-cols-2 md:grid-cols-4 gap-4 mb-8;
+}
+
+.statistics-metric-card {
+  @apply bg-zinc-800/30 rounded-lg p-4 text-center;
+}
+
+.statistics-metric-icon {
+  @apply flex items-center justify-center w-10 h-10 rounded-full bg-orange-500/10 mb-2 mx-auto;
+}
+
+.statistics-metric-value {
+  @apply text-2xl font-bold text-stone-100;
+}
+
+.statistics-metric-label {
+  @apply text-sm text-stone-400;
+}
+
+.statistics-details {
+  @apply grid grid-cols-1 md:grid-cols-2 gap-6;
+}
+
+.statistics-status-list {
+  @apply space-y-3;
+}
+
+.statistics-status-item {
+  @apply flex items-center justify-between p-3 bg-zinc-800/30 rounded-lg;
+}
+
+.statistics-status-icon {
+  @apply w-3 h-3 rounded-full;
+}
+
+.statistics-status-label {
+  @apply text-stone-300;
+}
+
+.statistics-status-value {
+  @apply font-medium text-stone-100;
+}
+
+.statistics-priority-list {
+  @apply space-y-3;
+}
+
+.statistics-priority-item {
+  @apply flex items-center justify-between p-3 bg-zinc-800/30 rounded-lg;
+}
+
+.statistics-priority-icon {
+  @apply w-3 h-3 rounded-full;
+}
+
+.statistics-priority-label {
+  @apply text-stone-300;
+}
+
+.statistics-priority-value {
+  @apply font-medium text-stone-100;
+}
+
+.statistics-additional-info {
+  @apply mt-6 pt-6 border-t border-white/5 grid grid-cols-1 md:grid-cols-3 gap-4;
+}
+
+.statistics-additional-card {
+  @apply bg-zinc-800/30 rounded-lg p-4;
+}
+
+.statistics-additional-icon {
+  @apply flex items-center gap-2 mb-2;
+}
+
+.statistics-additional-label {
+  @apply text-sm font-medium text-stone-300;
+}
+
+.statistics-additional-value {
+  @apply text-xl font-bold text-stone-100;
+}
+
+/* Animaciones */
+.statistics-fade-in {
+  @apply animate-fade-in;
+}
+
+.statistics-slide-up {
+  @apply animate-slide-up;
+}

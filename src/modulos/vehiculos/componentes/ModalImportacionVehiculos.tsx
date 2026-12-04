@@ -283,7 +283,7 @@ export default function VehicleImportModal({ isOpen, onClose, onSuccess, locatio
     return (
         <ModalOverlay className="bg-slate-900/40 backdrop-blur-sm">
             <div
-                className="bg-white w-full h-full md:h-[90vh] max-w-full sm:max-w-4xl rounded-none shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-300 border border-slate-200"
+                className="bg-white w-full h-[calc(100dvh-7rem)] md:h-[78vh] max-w-full sm:max-w-4xl rounded-none shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-300 border border-slate-200"
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* Header */}
